@@ -33,7 +33,7 @@ export function Photography() {
             </p>
           </Reveal>
           <Reveal delay={0.1}>
-            <h1 className="mt-6 text-[clamp(3.25rem,11vw,10rem)] leading-[0.95] font-extralight tracking-[-0.03em]">
+            <h1 className="mt-7 text-[clamp(2.6rem,6.5vw,5rem)] leading-[1.02] font-extralight tracking-[-0.02em]">
               Photography
             </h1>
           </Reveal>

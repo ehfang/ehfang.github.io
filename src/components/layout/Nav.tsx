@@ -60,8 +60,21 @@ export function Nav() {
 
         {/* desktop */}
         <div className="hidden items-center gap-8 lg:flex">
-          {/* only separate pages live up here; the home page's sections
-              are in the left rail (SectionRail) on desktop */}
+          {/* main destinations. Research is a home-page section, but it's the
+              core content, so it's reachable from every page; the other
+              sections live in the left rail (SectionRail) on desktop */}
+          <Link
+            to="/#research"
+            // already home with #research in the URL: the router sees no
+            // change, so scroll there ourselves
+            onClick={() => {
+              if (pathname === '/')
+                document.getElementById('research')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+            className="font-mono text-xs tracking-[0.18em] text-paper uppercase transition-colors duration-500 ease-editorial hover:text-mist"
+          >
+            Research
+          </Link>
           <Link
             to={WORK_PATH}
             aria-current={onWork ? 'page' : undefined}
