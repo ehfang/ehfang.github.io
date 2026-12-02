@@ -29,7 +29,7 @@ export function Photography() {
         <div className="relative z-10 mx-auto max-w-[1440px] px-6 pt-40 pb-40 md:px-10 md:pt-52 md:pb-32">
           <Reveal>
             <p className="font-mono text-xs tracking-[0.24em] text-mist uppercase">
-              Street &amp; travel — Fujifilm X100VI · 35mm
+              Fujifilm X100VI · 35mm
             </p>
           </Reveal>
           <Reveal delay={0.1}>
@@ -39,16 +39,13 @@ export function Photography() {
           </Reveal>
           <Reveal delay={0.2}>
             <p className="mt-8 max-w-md text-lg leading-relaxed font-light text-mist">
-              <span className="font-serif text-xl tracking-[0.03em] text-paper italic">
-                photographs from the street and the road
+              <span className="font-serif text-2xl leading-snug tracking-[0.045em] text-paper italic">
+                from the street and the road
               </span>
             </p>
           </Reveal>
           <Reveal delay={0.3}>
-            <p className="mt-4 font-mono text-xs tracking-[0.22em] text-mist uppercase">
-              4×6 and 8×12 prints available for sale
-            </p>
-            <div className="mt-5 flex flex-wrap items-center gap-4">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <Pill
                 variant="solid"
                 href={site.instagram}

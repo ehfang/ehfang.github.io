@@ -260,12 +260,16 @@ body {
   line-height: 1;
   color: var(--color-link-hover);
   text-shadow: var(--glow-link);
-  animation: rail-spark-in 700ms var(--ease-editorial) both;
+  /* even, unhurried spin; no overshoot */
+  animation: rail-spark-in 1050ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
 @keyframes rail-spark-in {
   from {
     opacity: 0;
-    transform: scale(0.3) rotate(-120deg);
+    transform: scale(0.35) rotate(-180deg);
+  }
+  35% {
+    opacity: 1;
   }
   to {
     opacity: 1;

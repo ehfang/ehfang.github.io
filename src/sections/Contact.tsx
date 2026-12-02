@@ -23,7 +23,7 @@ export function Contact() {
         <Reveal>
           <p className="max-w-xl text-lg leading-relaxed font-light text-mist">
             Got a research idea? Want to chat about AR/VR? Or just say hi?
-            <span className="mt-3 block font-serif text-xl tracking-[0.03em] text-paper italic">
+            <span className="mt-3 block font-serif text-2xl leading-snug tracking-[0.045em] text-paper italic">
               I'm always up for a good conversation.
             </span>
           </p>

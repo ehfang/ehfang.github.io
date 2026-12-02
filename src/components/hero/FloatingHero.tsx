@@ -145,7 +145,7 @@ export function FloatingHero() {
             <Rise delay={0.5}>
               <span className="flex items-baseline gap-6">
                 Fang
-                <span className="hidden font-serif text-[clamp(1.25rem,2vw,1.75rem)] tracking-[0.03em] normal-case italic text-mist sm:inline">
+                <span className="hidden font-serif text-[clamp(1.5rem,2.3vw,2rem)] tracking-[0.045em] normal-case italic text-mist sm:inline">
                   &amp; photography
                 </span>
               </span>
