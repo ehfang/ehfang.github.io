@@ -37,8 +37,6 @@ export function Service() {
       <GlowField variant="b" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
         <SectionHeading
-          num="05"
-          label="Awards"
           title="Awards &"
           accent="outreach"
         />

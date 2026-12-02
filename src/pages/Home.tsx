@@ -1,4 +1,5 @@
 import { FloatingHero } from '../components/hero/FloatingHero'
+import { SectionRail } from '../components/layout/SectionRail'
 import { About } from '../sections/About'
 import { Contact } from '../sections/Contact'
 import { Publications } from '../sections/Publications'
@@ -8,7 +9,8 @@ import { Skills } from '../sections/Skills'
 
 export function Home() {
   return (
-    <main>
+    <main className="home-rail-space">
+      <SectionRail />
       <FloatingHero />
       <About />
       <Research />

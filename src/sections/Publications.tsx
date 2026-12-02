@@ -36,7 +36,7 @@ export function Publications() {
     >
       <GlowField variant="c" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
-        <SectionHeading num="03" label="Publications" title="Publications" />
+        <SectionHeading title="Publications" />
 
         {groups.map((group) => (
           <div
@@ -103,7 +103,7 @@ export function Publications() {
                           href={pub.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="mt-2.5 -mb-3.5 inline-block py-3.5 font-mono text-xs tracking-[0.18em] text-link uppercase underline decoration-link/40 underline-offset-[6px] transition-colors duration-500 ease-editorial hover:text-paper hover:decoration-paper"
+                          className="mt-2.5 -mb-3.5 inline-block py-3.5 font-mono text-xs tracking-[0.18em] text-link uppercase underline decoration-link/40 underline-offset-[6px] transition-[color,text-decoration-color,text-shadow] duration-500 ease-editorial hover:text-link-hover hover:decoration-link hover:[text-shadow:var(--glow-link)]"
                         >
                           View paper <span aria-hidden>↗</span>
                         </a>

@@ -29,12 +29,12 @@ export function Photography() {
         <div className="relative z-10 mx-auto max-w-[1440px] px-6 pt-40 pb-40 md:px-10 md:pt-52 md:pb-32">
           <Reveal>
             <p className="font-mono text-xs tracking-[0.24em] text-mist uppercase">
-              Street &amp; travel — Fujifilm X100VI · 23mm
+              Street &amp; travel — Fujifilm X100VI · 35mm
             </p>
           </Reveal>
           <Reveal delay={0.1}>
             <h1 className="mt-6 text-[clamp(3.25rem,11vw,10rem)] leading-[0.95] font-extralight tracking-[-0.03em]">
-              {site.instagramHandle}
+              Photography
             </h1>
           </Reveal>
           <Reveal delay={0.2}>

@@ -7,6 +7,7 @@ import { defineConfig } from 'vite'
 // .js extensions: tsconfig.node.json uses nodenext resolution, which requires
 // them on relative ESM imports (TypeScript maps them back to the .ts sources)
 import { aboutParagraphs, education } from './src/data/about.js'
+import { caseStudies } from './src/data/caseStudies.js'
 import { publications } from './src/data/publications.js'
 import { research } from './src/data/research.js'
 import { site } from './src/data/site.js'
@@ -125,11 +126,19 @@ function noscriptShell() {
     )
     .join('')
 
+  const cases = caseStudies
+    .map(
+      (c) =>
+        `<li><a href="/work/${esc(c.slug)}">${esc(c.title)}</a> — ${esc(c.subtitle)} (${esc(c.role)}, ${esc(c.dates)})</li>`,
+    )
+    .join('')
+
   return `<div style="max-width:70ch;margin:0 auto;padding:2rem;font-family:system-ui,sans-serif;color:#e8e6e1;background:#0a0a09">
 <h1>${esc(site.name)}</h1>
 <p><strong>${esc(site.role)}</strong> — ${esc(site.heroDescription)}, ${esc(site.location)}</p>
 ${bio}
 <h2>Education</h2><ul>${edu}</ul>
+<h2>Case studies</h2><ul>${cases}</ul>
 <h2>Research</h2><ul>${proj}</ul>
 <h2>Publications</h2><ol>${pubs}</ol>
 <h2>Contact</h2>
@@ -177,7 +186,7 @@ export default defineConfig({
     },
     {
       // GitHub Pages serves 404.html for unknown paths; shipping the SPA
-      // shell there keeps deep links like /fang.at.f2 working.
+      // shell there keeps deep links like /photography working.
       name: 'spa-github-pages-fallback',
       closeBundle() {
         try {

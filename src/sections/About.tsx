@@ -14,7 +14,7 @@ export function About() {
     >
       <GlowField variant="a" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
-        <SectionHeading num="01" label="About" title="About" accent="me" />
+        <SectionHeading title="About" accent="me" />
 
         <div className="grid gap-16 md:grid-cols-[1.2fr_1fr] md:gap-20">
           <div>

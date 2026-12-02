@@ -54,8 +54,8 @@
   --color-ash: #7f7d75;
 
   /* hairlines — the only separation device; no box-shadows anywhere */
-  --color-line: rgb(242 240 234 / 0.14);
-  --color-line-soft: rgb(242 240 234 / 0.07);
+  --color-line: rgb(242 240 234 / 0.18);
+  --color-line-soft: rgb(242 240 234 / 0.11);
 
   /* the single chromatic gesture: dusk (hero + photography only) */
   --color-dusk-indigo: #383e8c;
@@ -63,6 +63,10 @@
 
   /* in-text links: the firefly amber from GlowField, lightened slightly */
   --color-link: #e6b46c;
+  /* hover: warmer, brighter gold with a soft glow (not white, which would
+     blend into the body text) */
+  --color-link-hover: #f6d394;
+  --glow-link: 0 0 16px rgb(246 211 148 / 0.75), 0 0 3px rgb(246 211 148 / 0.5);
 
   --font-sans: 'Switzer', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, serif;
@@ -142,4 +146,134 @@ body {
 :focus-visible {
   outline: 1px solid var(--color-paper);
   outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ */
+/* case-study write-ups (rendered from Markdown)                       */
+/* ------------------------------------------------------------------ */
+
+/* a figure is an image, optionally followed by an italic caption line */
+.cs-figure em {
+  display: block;
+  margin-top: 0.85rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  font-style: normal;
+  color: var(--color-ash);
+}
+
+/* list markers: a small amber sparkle */
+.cs-body ul > .cs-li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+.cs-body ul > .cs-li::before {
+  content: '✦';
+  position: absolute;
+  left: 0.1rem;
+  top: 0.05em;
+  font-size: 0.72em;
+  line-height: 2.35;
+  color: var(--color-link);
+}
+.cs-ol {
+  counter-reset: cs-step;
+}
+.cs-ol > .cs-li {
+  position: relative;
+  padding-left: 1.75rem;
+  counter-increment: cs-step;
+}
+.cs-ol > .cs-li::before {
+  content: counter(cs-step);
+  position: absolute;
+  left: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  line-height: 2.1;
+  color: var(--color-ash);
+}
+
+/* the role/team tables at the top of each write-up have an empty header row */
+.cs-table thead:not(:has(th:not(:empty))) {
+  display: none;
+}
+.cs-table:not(:has(th:not(:empty))) tbody tr:first-child td {
+  border-top: 1px solid var(--color-line);
+}
+
+/* ------------------------------------------------------------------ */
+/* home-page section rail (SectionRail.tsx)                            */
+/* ------------------------------------------------------------------ */
+
+/* Reserve a left margin on desktop so the open rail sits beside the text.
+   The open rail needs ~13rem plus breathing room; wide screens already have that much margin around
+   the centred 1200px column, so the extra padding shrinks to nothing there. */
+@media (min-width: 1024px) {
+  .home-rail-space section .max-w-\[1200px\] {
+    padding-left: max(2.5rem, calc(15rem - max(0px, (100vw - 1200px) / 2)));
+  }
+}
+
+.section-rail .rail-tick {
+  width: 0.75rem;
+  background: var(--color-ash);
+  transition:
+    width 650ms var(--ease-editorial),
+    background-color 400ms var(--ease-editorial);
+  transition-delay: calc(var(--ri) * 45ms);
+}
+.section-rail .rail-label {
+  color: var(--color-ash);
+  letter-spacing: 0.42em;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateX(-10px);
+  transition:
+    opacity 450ms var(--ease-editorial),
+    transform 750ms var(--ease-editorial),
+    letter-spacing 950ms var(--ease-editorial),
+    filter 600ms var(--ease-editorial),
+    color 400ms var(--ease-editorial);
+  transition-delay: calc(var(--ri) * 45ms);
+}
+
+/* open: while scrolling, or when hovered / focused — labels drift in top-down */
+.section-rail:is([data-open], :hover, :focus-within) .rail-tick {
+  width: 1.75rem;
+  transition-delay: calc(var(--i) * 60ms);
+}
+.section-rail:is([data-open], :hover, :focus-within) .rail-label {
+  opacity: 1;
+  filter: blur(0);
+  transform: none;
+  letter-spacing: 0.18em;
+  transition-delay: calc(var(--i) * 60ms);
+}
+
+/* the current section is always named, open or closed */
+.section-rail .rail-link[data-active] .rail-tick {
+  width: 2.5rem;
+  background: var(--color-paper);
+}
+.section-rail .rail-link[data-active] .rail-label {
+  color: var(--color-paper);
+  opacity: 1;
+  filter: none;
+  transform: none;
+  letter-spacing: 0.18em;
+}
+.section-rail .rail-link:hover .rail-label,
+.section-rail .rail-link:focus-visible .rail-label {
+  color: var(--color-paper);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .section-rail .rail-tick,
+  .section-rail .rail-label {
+    transition: opacity 200ms linear;
+    transition-delay: 0ms !important;
+    filter: none;
+    transform: none;
+  }
 }

@@ -12,7 +12,7 @@ export function Skills() {
     >
       <GlowField variant="b" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
-        <SectionHeading num="04" label="Skills" title="Skills &" accent="expertise" />
+        <SectionHeading title="Skills &" accent="expertise" />
 
         {/* Columns, not a grid: a grid row is as tall as its tallest cell, so
             the long methods list left a void under the two short ones beside

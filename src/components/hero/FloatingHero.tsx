@@ -165,7 +165,10 @@ export function FloatingHero() {
             <Pill variant="solid" href="#research">
               View research <span aria-hidden>↓</span>
             </Pill>
-            <Pill variant="outline" to="/fang.at.f2">
+            <Pill variant="outline" to="/work">
+              Case studies <span aria-hidden>→</span>
+            </Pill>
+            <Pill variant="outline" to="/photography">
               Photography <span aria-hidden>→</span>
             </Pill>
           </Fade>

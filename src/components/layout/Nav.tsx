@@ -1,17 +1,16 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { site } from '../../data/site'
-import { useActiveSection } from '../../hooks/useActiveSection'
 import { cn } from '../../lib/cn'
 import { EASE_EDITORIAL } from '../ui/Reveal'
 
-const PHOTO_PATH = '/fang.at.f2'
+const PHOTO_PATH = '/photography'
+const WORK_PATH = '/work'
 
-/* The home page sections worth a jump, in page order. About is deliberately
-   absent: it sits one screen below the hero with the scroll badge pointing at
-   it, so a link saves no one anything, while the deeper sections genuinely
-   were unreachable without one. */
+/* Home page sections for the phone/tablet menu, in page order. (On desktop
+   they live in the left rail instead.) About is left out: it sits one screen
+   below the hero, with the scroll badge pointing at it. */
 const sections = [
   { id: 'research', label: 'Research' },
   { id: 'publications', label: 'Publications' },
@@ -22,10 +21,8 @@ const sections = [
 
 export function Nav() {
   const { pathname } = useLocation()
-  const isHome = pathname === '/'
   const onPhotography = pathname === PHOTO_PATH
-  const sectionIds = useMemo(() => sections.map((s) => s.id), [])
-  const active = useActiveSection(sectionIds, isHome)
+  const onWork = pathname.startsWith(WORK_PATH)
   const [menuOpen, setMenuOpen] = useState(false)
 
   // lock scroll while the mobile menu is open
@@ -38,11 +35,14 @@ export function Nav() {
 
   useEffect(() => setMenuOpen(false), [pathname])
 
-  const linkClass = (id: string) =>
-    cn(
-      'font-mono text-xs uppercase tracking-[0.18em] transition-colors duration-500 ease-editorial hover:text-paper',
-      active === id ? 'text-paper' : 'text-ash',
-    )
+  // the menu only exists below the lg breakpoint; close it (and unlock
+  // scrolling) if the window is widened past it while open
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const close = () => wide.matches && setMenuOpen(false)
+    wide.addEventListener('change', close)
+    return () => wide.removeEventListener('change', close)
+  }, [])
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-line-soft bg-ink/85 backdrop-blur-md">
@@ -59,18 +59,19 @@ export function Nav() {
         </Link>
 
         {/* desktop */}
-        <div className="hidden items-center gap-8 md:flex">
-          {sections.map(({ id, label }) =>
-            isHome ? (
-              <a key={id} href={`#${id}`} className={linkClass(id)}>
-                {label}
-              </a>
-            ) : (
-              <Link key={id} to={`/#${id}`} className={linkClass(id)}>
-                {label}
-              </Link>
-            ),
-          )}
+        <div className="hidden items-center gap-8 lg:flex">
+          {/* only separate pages live up here; the home page's sections
+              are in the left rail (SectionRail) on desktop */}
+          <Link
+            to={WORK_PATH}
+            aria-current={onWork ? 'page' : undefined}
+            className={cn(
+              'font-mono text-xs tracking-[0.18em] text-paper uppercase underline-offset-[6px] transition-colors duration-500 ease-editorial hover:text-mist',
+              onWork && 'underline decoration-paper',
+            )}
+          >
+            Case studies
+          </Link>
           <a
             href={site.resume}
             target="_blank"
@@ -98,7 +99,7 @@ export function Nav() {
           onClick={() => setMenuOpen((v) => !v)}
           aria-expanded={menuOpen}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          className="flex h-10 w-10 flex-col items-center justify-center gap-[7px] md:hidden"
+          className="flex h-10 w-10 flex-col items-center justify-center gap-[7px] lg:hidden"
         >
           <span
             className={cn(
@@ -123,7 +124,7 @@ export function Nav() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-            className="absolute inset-x-0 top-full z-40 flex h-[calc(100svh-4rem)] flex-col justify-between overflow-y-auto bg-ink px-6 pt-12 pb-10 md:hidden"
+            className="absolute inset-x-0 top-full z-40 flex h-[calc(100svh-4rem)] flex-col justify-between overflow-y-auto bg-ink px-6 pt-12 pb-10 md:h-[calc(100svh-72px)] md:px-10 lg:hidden"
           >
             <div className="flex flex-col gap-7">
               {sections.map(({ id, label }, i) => (
@@ -149,8 +150,17 @@ export function Nav() {
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.32, ease: EASE_EDITORIAL }}
+                transition={{ duration: 0.8, delay: 0.4, ease: EASE_EDITORIAL }}
+                className="flex flex-col gap-7 border-t border-line-soft pt-7"
               >
+                {/* separate pages, set apart below the divider */}
+                <Link
+                  to={WORK_PATH}
+                  onClick={() => setMenuOpen(false)}
+                  className="text-4xl font-extralight tracking-[-0.02em] text-paper"
+                >
+                  Case studies&thinsp;<span aria-hidden className="text-ash">→</span>
+                </Link>
                 <Link
                   to={PHOTO_PATH}
                   onClick={() => setMenuOpen(false)}
@@ -163,7 +173,7 @@ export function Nav() {
             <motion.a
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.4, ease: EASE_EDITORIAL }}
+              transition={{ duration: 0.8, delay: 0.48, ease: EASE_EDITORIAL }}
               href={site.resume}
               target="_blank"
               rel="noreferrer"

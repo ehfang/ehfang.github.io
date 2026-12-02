@@ -18,7 +18,7 @@ export function Contact() {
     >
       <GlowField variant="c" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
-        <SectionHeading num="06" label="Contact" title="Let's" accent="connect" />
+        <SectionHeading title="Let's" accent="connect" />
 
         <Reveal>
           <p className="max-w-xl text-lg leading-relaxed font-light text-mist">

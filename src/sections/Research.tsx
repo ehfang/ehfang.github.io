@@ -14,8 +14,6 @@ export function Research() {
       <GlowField variant="b" />
       <div className="relative z-10 mx-auto max-w-[1200px] px-6 py-28 md:px-10 md:py-40">
         <SectionHeading
-          num="02"
-          label="Research"
           title="Research"
           accent="experience"
         />
@@ -89,7 +87,7 @@ export function Research() {
                           href={link.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-block py-3.5 font-mono text-xs tracking-[0.18em] text-link uppercase underline decoration-link/40 underline-offset-[6px] transition-colors duration-500 ease-editorial hover:text-paper hover:decoration-paper"
+                          className="inline-block py-3.5 font-mono text-xs tracking-[0.18em] text-link uppercase underline decoration-link/40 underline-offset-[6px] transition-[color,text-decoration-color,text-shadow] duration-500 ease-editorial hover:text-link-hover hover:decoration-link hover:[text-shadow:var(--glow-link)]"
                         >
                           {link.label} <span aria-hidden>↗</span>
                         </a>
