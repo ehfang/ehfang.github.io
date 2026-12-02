@@ -211,12 +211,12 @@ body {
    the centred 1200px column, so the extra padding shrinks to nothing there. */
 @media (min-width: 1024px) {
   .home-rail-space section .max-w-\[1200px\] {
-    padding-left: max(2.5rem, calc(15rem - max(0px, (100vw - 1200px) / 2)));
+    padding-left: max(2.5rem, calc(18rem - max(0px, (100vw - 1200px) / 2)));
   }
 }
 
 .section-rail .rail-tick {
-  width: 0.75rem;
+  width: 0.4rem;
   background: var(--color-ash);
   transition:
     width 650ms var(--ease-editorial),
@@ -240,7 +240,7 @@ body {
 
 /* open: while scrolling, or when hovered / focused — labels drift in top-down */
 .section-rail:is([data-open], :hover, :focus-within) .rail-tick {
-  width: 1.75rem;
+  width: 1.1rem;
   transition-delay: calc(var(--i) * 60ms);
 }
 .section-rail:is([data-open], :hover, :focus-within) .rail-label {
@@ -251,10 +251,26 @@ body {
   transition-delay: calc(var(--i) * 60ms);
 }
 
-/* the current section is always named, open or closed */
-.section-rail .rail-link[data-active] .rail-tick {
-  width: 2.5rem;
-  background: var(--color-paper);
+/* the current section: an amber sparkle in place of its tick, and its name
+   always shown, open or closed. The sparkle twirls in as the section changes. */
+.section-rail .rail-spark {
+  display: inline-block;
+  margin-left: -0.1rem;
+  font-size: 1.05rem;
+  line-height: 1;
+  color: var(--color-link-hover);
+  text-shadow: var(--glow-link);
+  animation: rail-spark-in 700ms var(--ease-editorial) both;
+}
+@keyframes rail-spark-in {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-120deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 .section-rail .rail-link[data-active] .rail-label {
   color: var(--color-paper);
@@ -269,6 +285,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .section-rail .rail-spark {
+    animation: none;
+  }
   .section-rail .rail-tick,
   .section-rail .rail-label {
     transition: opacity 200ms linear;

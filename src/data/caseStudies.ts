@@ -41,12 +41,12 @@ export const caseStudies: CaseStudy[] = [
     kind: 'Interface redesign · Data visualization',
     role: 'Dashboard & integration lead',
     dates: 'Aug – Dec 2026',
-    cover: 'dashboard-after-budget.jpg',
-    coverAlt: 'The redesigned budget step showing an "At risk" banner and prediction ranges as bars',
+    cover: 'dashboard-after-top.jpg',
+    coverAlt: 'The redesigned dashboard: one page with numbered steps, starting with choosing a source video',
   },
   {
     slug: 'scale-worlds',
-    title: 'liked doesn’t necessarily mean usable',
+    title: 'what interviews alone would have missed',
     subtitle:
       'A formative usability evaluation of an NSF-funded VR app for learning size and scale, on a VR headset and in a room-sized CAVE.',
     kind: 'UX research · Usability evaluation',

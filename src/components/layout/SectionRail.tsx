@@ -79,8 +79,13 @@ export function SectionRail() {
                 className="rail-link flex h-8 items-center gap-4 pr-4 font-mono text-xs uppercase"
               >
                 {/* fixed-width slot, so every label starts on the same line */}
-                <span aria-hidden className="flex w-10 shrink-0">
-                  <span className="rail-tick h-px" />
+                <span aria-hidden className="flex w-6 shrink-0 items-center">
+                  {isActive ? (
+                    // the current section gets the site's amber sparkle
+                    <span key={id} className="rail-spark">✦</span>
+                  ) : (
+                    <span className="rail-tick h-px" />
+                  )}
                 </span>
                 <span className="rail-label whitespace-nowrap">{label}</span>
               </a>

@@ -121,7 +121,7 @@ export function CaseStudy() {
       <article className="relative z-10 mx-auto max-w-[820px] px-6 pt-10 pb-24 md:px-10 md:pt-14 md:pb-32">
         <Reveal immediate>
           <p className="font-mono text-xs tracking-[0.2em] text-ash uppercase">
-            {cs.kind}
+            {String(index + 1).padStart(2, '0')} · {cs.kind}
           </p>
           <h1 className="mt-5 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.04] font-extralight tracking-[-0.02em] text-paper">
             {cs.title}
