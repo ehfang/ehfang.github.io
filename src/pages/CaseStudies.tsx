@@ -24,10 +24,6 @@ export function CaseStudies() {
             Selected{' '}
             <span className="font-serif tracking-[0.03em] italic">work</span>
           </h1>
-          <p className="mt-8 max-w-2xl text-lg leading-relaxed font-light text-balance text-mist lg:max-w-none lg:whitespace-nowrap">
-            Write-ups of four projects: the problem, what I did, what I
-            found, and what I’d do differently.
-          </p>
         </Reveal>
 
         <ol className="mt-16 md:mt-24">
