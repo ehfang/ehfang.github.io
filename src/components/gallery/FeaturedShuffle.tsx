@@ -1,49 +1,52 @@
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Photo } from '../../data/photos'
 import { EASE_EDITORIAL } from '../ui/Reveal'
-
-/** A different photo than `not`, picked at random. */
-function pickOther(count: number, not: number) {
-  if (count < 2) return 0
-  const i = Math.floor(Math.random() * (count - 1))
-  return i >= not ? i + 1 : i
-}
 
 /** Random tilt in degrees, so no two deals land quite the same way. */
 const tilt = () => (Math.random() * 2 - 1) * 3
 
 interface FeaturedShuffleProps {
   photos: Photo[]
+  /** the photo on top of the stack */
+  index: number
+  /** the photo Shuffle deals next (the page decides, so it can keep track of
+      what has been seen); its file is fetched ahead of time */
+  upNext: number
+  /** called with the photo to deal next */
+  onChange: (index: number) => void
+  /** open the print on top full-size */
+  onOpen?: (index: number) => void
 }
 
 /*
- * One print from the gallery, shown on top of a small stack. It's a random
- * photo on every visit; Shuffle flicks the top print away and deals the next
- * one down onto the stack. The print itself isn't a link: the full-size
- * version is a scroll away in the gallery.
+ * One print from the gallery, shown on top of a small stack. The page picks
+ * which photo is on top (it changes when a star on the globe is clicked,
+ * too); Shuffle flicks the top print away and deals a random one down onto
+ * the stack.
  */
-export function FeaturedShuffle({ photos }: FeaturedShuffleProps) {
+export function FeaturedShuffle({
+  photos,
+  index,
+  upNext,
+  onChange,
+  onOpen,
+}: FeaturedShuffleProps) {
   const reduced = useReducedMotion()
-  const [index, setIndex] = useState(() =>
-    Math.floor(Math.random() * photos.length),
-  )
-  const [angle, setAngle] = useState(tilt)
+  // each new print lands at its own tilt
+  const [deal, setDeal] = useState(() => ({ index, angle: tilt() }))
+  if (deal.index !== index) setDeal({ index, angle: tilt() })
+  const angle = deal.angle
   const [spins, setSpins] = useState(0)
-  // the next photo is chosen (and its file fetched) ahead of time, so a
-  // shuffle never shows a half-loaded print
-  const next = useRef(pickOther(photos.length, index))
-
+  // the next photo's file is fetched ahead of time, so a shuffle never
+  // shows a half-loaded print
   useEffect(() => {
     const img = new Image()
-    img.src = photos[next.current].src
-  }, [index, photos])
+    img.src = photos[upNext].src
+  }, [upNext, photos])
 
   const shuffle = () => {
-    const to = next.current
-    next.current = pickOther(photos.length, to)
-    setIndex(to)
-    setAngle(tilt())
+    onChange(upNext)
     setSpins((s) => s + 1)
   }
 
@@ -64,9 +67,13 @@ export function FeaturedShuffle({ photos }: FeaturedShuffleProps) {
         />
 
         <AnimatePresence initial={false}>
-          <motion.div
+          <motion.button
             key={index}
-            className="absolute inset-0 overflow-hidden shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)]"
+            type="button"
+            // with the gallery gone, the print opens full-size
+            onClick={() => onOpen?.(index)}
+            aria-label={`View larger: ${photo.caption}`}
+            className="group absolute inset-0 block cursor-zoom-in overflow-hidden shadow-[0_30px_80px_-20px_rgb(0_0_0/0.75)]"
             initial={
               reduced
                 ? { opacity: 0 }
@@ -92,9 +99,9 @@ export function FeaturedShuffle({ photos }: FeaturedShuffleProps) {
               alt={photo.alt}
               width={photo.width}
               height={photo.height}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-[filter] duration-500 group-hover:brightness-110"
             />
-          </motion.div>
+          </motion.button>
         </AnimatePresence>
 
         {/* sits on the stack, not the print, so it stays put while the
@@ -170,14 +177,17 @@ export function FeaturedShuffle({ photos }: FeaturedShuffleProps) {
         </button>
       </div>
 
-      <figcaption className="mt-5">
+      {/* can run wider than the print, so long places stay on one line */}
+      <figcaption className="mt-5 w-max max-w-[min(24rem,calc(100vw-3rem))]">
         {/* "Crossing — Marunouchi, Tokyo": title on top, place beneath */}
         <span
           aria-live="polite"
-          className="font-mono text-xs leading-relaxed tracking-[0.18em] uppercase"
+          // brighter and a touch larger, with a soft dark shadow, so it holds
+          // up against the moving water behind it
+          className="font-mono leading-relaxed tracking-[0.18em] uppercase [text-shadow:0_1px_10px_rgb(10_10_9/0.9),0_0_2px_rgb(10_10_9/0.8)]"
         >
-          <span className="block text-mist">{title}</span>
-          {place && <span className="block text-ash">{place}</span>}
+          <span className="block text-[13px] text-paper">{title}</span>
+          {place && <span className="mt-0.5 block text-xs text-mist">{place}</span>}
         </span>
       </figcaption>
     </figure>

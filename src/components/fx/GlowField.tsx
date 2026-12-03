@@ -28,7 +28,17 @@ const COLORS: Record<GlowColor, string> = {
 
 const SCALE = 2.15
 
-const VARIANTS: Record<'a' | 'b' | 'c' | 'gallery', Glow[]> = {
+const VARIANTS: Record<'a' | 'b' | 'c' | 'gallery' | 'stage', Glow[]> = {
+  /* one screen, glows round the edges to frame what sits in the middle */
+  stage: [
+    { x: '-6%', y: '4%', size: 300, color: 'ember', duration: 10, delay: 0 },
+    { x: '30%', y: '-14%', size: 240, color: 'lantern', duration: 12, delay: 2.2 },
+    { x: '74%', y: '-10%', size: 300, color: 'amber', duration: 11, delay: 4 },
+    { x: '88%', y: '30%', size: 280, color: 'lantern', duration: 9.5, delay: 1.2 },
+    { x: '80%', y: '70%', size: 320, color: 'ember', duration: 13, delay: 3.2 },
+    { x: '40%', y: '78%', size: 260, color: 'amber', duration: 10.5, delay: 5 },
+    { x: '-4%', y: '62%', size: 300, color: 'lantern', duration: 12.5, delay: 0.8 },
+  ],
   /* tall masonry column — glows distributed down the full scroll */
   gallery: [
     { x: '4%', y: '5%', size: 280, color: 'ember', duration: 10, delay: 0 },
@@ -62,7 +72,7 @@ const VARIANTS: Record<'a' | 'b' | 'c' | 'gallery', Glow[]> = {
 }
 
 interface GlowFieldProps {
-  variant?: 'a' | 'b' | 'c' | 'gallery'
+  variant?: 'a' | 'b' | 'c' | 'gallery' | 'stage'
   className?: string
 }
 

@@ -165,6 +165,27 @@ const manifest: PhotoEntry[] = [
     width: 1600,
     height: 2400,
   },
+  {
+    file: 'DSCF0515.jpg',
+    caption: 'Happy Birthday, Mike — North Beach, San Francisco',
+    alt: 'An old corner bar in afternoon sun, its marquee reading "Happy Birthday Mike Coyne" above windows lettered Guinness and 12 beers on draft; a man in a cap stands by the door.',
+    width: 3389,
+    height: 5084,
+  },
+  {
+    file: 'IMG_7798.jpg',
+    caption: 'Inversion — Paradise, Mount Rainier',
+    alt: 'Dusk from a rocky trail high on Mount Rainier: ridges fall away into a valley filled with haze, under a sky fading from blue to orange.',
+    width: 5152,
+    height: 7728,
+  },
+  {
+    file: 'DSCF0517.jpg',
+    caption: 'Second Coat — North Beach, San Francisco',
+    alt: 'A painter on a ladder touches up a large "North Beach" mural in bright block letters on a yellow wall, a magnolia tree overhead and rental scooters at the curb.',
+    width: 3392,
+    height: 5088,
+  },
 ]
 
 const realPhotos: Photo[] = manifest

@@ -1,160 +1,386 @@
+import {
+  motion,
+  useMotionValueEvent,
+  useScroll,
+  useTransform,
+} from 'motion/react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence } from 'motion/react'
-import { useState } from 'react'
+import { Lightbox } from '../components/gallery/Lightbox'
 import { GlowField } from '../components/fx/GlowField'
 import { LiquidIridescence } from '../components/fx/LiquidIridescence'
-import { Floating, FloatingElement } from '../components/hero/Floating'
 import { FeaturedShuffle } from '../components/gallery/FeaturedShuffle'
-import { Lightbox } from '../components/gallery/Lightbox'
+import { AsciiGlobe } from '../components/globe/AsciiGlobe'
 import { Pill } from '../components/ui/Pill'
 import { Reveal } from '../components/ui/Reveal'
+import { ScrollArc } from '../components/ui/ScrollArc'
 import { ScrollBadge } from '../components/ui/ScrollBadge'
+import { photoPlaces, placeOf } from '../data/photoPlaces'
 import { photos } from '../data/photos'
 import { site } from '../data/site'
 
-// places in the order they first appear in the gallery, taken from the last
-// part of each caption ("Crossing — Marunouchi, Tokyo" → Tokyo), so the list
-// keeps up as photos are added. The list names cities; places that aren't
-// one (a national park, say) stay in their captions but are left out here.
-const notCities = new Set(['Mount Rainier'])
-const places = [
-  ...new Set(photos.map((p) => p.caption.split(',').pop()!.trim())),
-].filter((place) => !notCities.has(place))
+// only stars that have at least one photo
+const starPlaces = photoPlaces.filter((place) =>
+  photos.some((photo) => placeOf(photo)?.id === place.id),
+)
 
+/*
+ * The photo Shuffle deals after `current`: any one not yet seen, at random;
+ * once everything has been seen, a new round starts. It can stay at the same
+ * place, but not for more than two photos running: after two from one place
+ * (`run`), the next comes from somewhere else.
+ */
+function pickNext(current: number, seen: Set<number>, run: number): number {
+  if (photos.length < 2) return current
+  let unseen = photos.map((_, i) => i).filter((i) => i !== current && !seen.has(i))
+  if (!unseen.length) {
+    // all seen: start over, counting only the one on top
+    seen.clear()
+    seen.add(current)
+    unseen = photos.map((_, i) => i).filter((i) => i !== current)
+  }
+  if (run >= MAX_RUN) {
+    const here = placeOf(photos[current])?.id
+    const elsewhere = unseen.filter((i) => placeOf(photos[i])?.id !== here)
+    // (only this place left unseen: nothing else for it)
+    if (elsewhere.length) return pick(elsewhere)
+  }
+  return pick(unseen)
+}
+
+// the most photos in a row Shuffle shows from one place
+const MAX_RUN = 2
+
+const pick = (list: number[]) => list[Math.floor(Math.random() * list.length)]
+
+const desktopQuery = '(min-width: 1024px)'
+function useDesktop() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(desktopQuery)
+      mq.addEventListener('change', onChange)
+      return () => mq.removeEventListener('change', onChange)
+    },
+    () => window.matchMedia(desktopQuery).matches,
+    () => true,
+  )
+}
+
+/*
+ * The Photography page opens on its title, with the globe just peeking up
+ * from the bottom edge. Scrolling (on desktop the screen holds still while
+ * you do) brings the globe up to full size with the stack of prints beside
+ * it. The star for the print on top glows and pulses; Shuffle deals a random
+ * print and turns the globe to it, and clicking a star deals a print from
+ * that place.
+ */
 export function Photography() {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const desktop = useDesktop()
+  const [index, setIndex] = useState(() =>
+    Math.floor(Math.random() * photos.length),
+  )
+  // bumping the nonce turns the globe even when the place hasn't changed
+  const [focus, setFocus] = useState(() => ({
+    id: placeOf(photos[index])?.id ?? '',
+    nonce: 0,
+  }))
+
+  // Shuffle goes through every photo once, in a random order, before any
+  // comes round again, and changes place at least every third photo.
+  // Every photo that lands on top counts as seen, however it got there.
+  const seen = useRef(new Set([index]))
+  // how many photos in a row have been from the current place
+  const run = useRef(1)
+  const [upNext, setUpNext] = useState(() => pickNext(index, seen.current, 1))
+
+  const show = (i: number) => {
+    seen.current.add(i)
+    run.current = placeOf(photos[i])?.id === placeOf(photos[index])?.id ? run.current + 1 : 1
+    setIndex(i)
+    setUpNext(pickNext(i, seen.current, run.current))
+    setFocus((f) => ({ id: placeOf(photos[i])?.id ?? f.id, nonce: f.nonce + 1 }))
+  }
+
+  // a star deals the next print from its place, going round them in order
+  const showPlace = (id: string) => {
+    const here = photos
+      .map((photo, i) => ({ photo, i }))
+      .filter(({ photo }) => placeOf(photo)?.id === id)
+      .map(({ i }) => i)
+    if (!here.length) return
+    const at = here.indexOf(index)
+    show(here[(at + 1) % here.length])
+  }
+
+  const globe = (
+    <AsciiGlobe
+      places={starPlaces}
+      activeId={placeOf(photos[index])?.id}
+      focus={focus}
+      onSelect={showPlace}
+      maxScale={desktop ? START_SCALE : 1}
+      // finer characters on a big screen, for more detail
+      density={desktop ? 210 : 72}
+    />
+  )
+  // the full-size viewer. Arrowing through it and closing leaves the stack
+  // (and the globe) on the photo you ended on.
+  const [viewing, setViewing] = useState<number | null>(null)
+  const closeViewer = () => {
+    if (viewing !== null && viewing !== index) show(viewing)
+    setViewing(null)
+  }
+
+  const stack = (
+    <FeaturedShuffle
+      photos={photos}
+      index={index}
+      upNext={upNext}
+      onChange={show}
+      onOpen={setViewing}
+    />
+  )
 
   return (
     <main>
-      {/* header — liquid iridescence behind editorial silence */}
-      <div className="relative">
-        {/* Same drain as the home hero: the canvas overruns the header and
-            thins out across the seam, so the water runs into the gallery
-            instead of stopping on a rule. The header clips its own overflow,
-            so the canvas has to sit outside it. */}
-        <LiquidIridescence
-          dim={0.8}
-          fadeBottom="clamp(420px,52vw,980px)"
-          className="bottom-[calc(clamp(280px,34vw,640px)*-1)]"
-        />
-        {/* full-screen like the home hero, text anchored low, so the scroll
-            badge lands in the same bottom-right corner on both pages */}
-        <section className="relative flex min-h-svh flex-col overflow-hidden">
-        <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-end px-6 pt-28 pb-24 md:px-10 md:pb-20">
-          <Reveal>
-            <p className="font-mono text-xs tracking-[0.24em] text-mist uppercase">
-              Fujifilm X100VI · 35mm
-            </p>
-          </Reveal>
-          <Reveal delay={0.1}>
-            <h1 className="mt-7 text-[clamp(2.6rem,6.5vw,5rem)] leading-[1.02] font-extralight tracking-[-0.02em]">
-              Photography
-            </h1>
-          </Reveal>
-          <Reveal delay={0.2}>
-            <p className="mt-8 max-w-md text-lg leading-relaxed font-light text-mist">
-              <span className="font-serif text-2xl leading-snug tracking-[0.045em] text-paper italic">
-                from the street and the road
-              </span>
-            </p>
-          </Reveal>
-          <Reveal delay={0.25}>
-            {/* each place carries its dot in front, and the list is pulled
-                left under a clipping edge, so when it wraps the dot that would
-                open a new line is hidden instead of dangling */}
-            <div className="mt-5 overflow-hidden">
-              <ul
-                aria-label="Places"
-                className="-ml-[2em] flex flex-wrap font-mono text-xs leading-relaxed tracking-[0.2em] text-mist uppercase"
-              >
-                {places.map((place) => (
-                  <li
-                    key={place}
-                    className="whitespace-nowrap before:inline-block before:w-[2em] before:text-center before:content-['·']"
-                  >
-                    {place}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-          <Reveal delay={0.3}>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Pill
-                variant="solid"
-                href={site.instagram}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Instagram <span aria-hidden>↗</span>
-              </Pill>
-            </div>
-          </Reveal>
-        </div>
-        {/* a random print from the gallery with a Shuffle button, drifting
-            with the mouse like the home hero's fragments; desktop only,
-            where the right side sits empty */}
-        <Floating className="pointer-events-none z-20 hidden lg:block">
-          <FloatingElement
-            depth={1.4}
-            className="top-[14%] left-[56%] w-[clamp(240px,22vw,360px)]"
-          >
-            <Reveal delay={0.35} immediate>
-              <FeaturedShuffle photos={photos} />
-            </Reveal>
-          </FloatingElement>
-        </Floating>
-        {/* same rotating scroll badge as the home hero */}
-        <Reveal delay={0.4} immediate className="absolute right-8 bottom-8 z-10 hidden [@media(min-height:560px)]:block">
-          <ScrollBadge />
-        </Reveal>
-        </section>
-      </div>
-
-      {/* gallery */}
-      <section aria-label="Photo gallery" className="relative">
-        <GlowField variant="gallery" />
-        <div className="relative z-10 mx-auto max-w-[1440px] px-6 py-20 md:px-10 md:py-28">
-          {/* uniform 2:3 grid — reads left-to-right, top-to-bottom */}
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {photos.map((photo, i) => (
-              <Reveal key={photo.src} delay={(i % 3) * 0.07} immediate={i < 3}>
-                <figure>
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(i)}
-                    aria-label={`Open ${photo.alt}`}
-                    className="group block w-full overflow-hidden"
-                  >
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      width={photo.width}
-                      height={photo.height}
-                      loading={i < 3 ? 'eager' : 'lazy'}
-                      className="aspect-[2/3] w-full object-cover opacity-90 transition-opacity duration-700 ease-out group-hover:opacity-100"
-                    />
-                  </button>
-                  <figcaption className="flex items-baseline justify-between pt-3 font-mono text-xs tracking-[0.18em] text-ash uppercase">
-                    <span>{photo.caption}</span>
-                    <span aria-hidden>{String(i + 1).padStart(2, '0')}</span>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {desktop ? (
+        <DesktopStage globe={globe} stack={stack} />
+      ) : (
+        <PhoneStage globe={globe} stack={stack} />
+      )}
 
       <AnimatePresence>
-        {lightboxIndex !== null && (
+        {viewing !== null && (
           <Lightbox
             photos={photos}
-            index={lightboxIndex}
-            onClose={() => setLightboxIndex(null)}
-            onNavigate={setLightboxIndex}
+            index={viewing}
+            onClose={closeViewer}
+            onNavigate={setViewing}
           />
         )}
       </AnimatePresence>
     </main>
+  )
+}
+
+function TitleBlock() {
+  return (
+    <>
+      <Reveal immediate>
+        <p className="font-mono text-xs tracking-[0.24em] text-mist uppercase">
+          Fujifilm X100VI · 35mm
+        </p>
+      </Reveal>
+      <Reveal delay={0.1} immediate>
+        <h1 className="mt-7 text-[clamp(2.6rem,6.5vw,5rem)] leading-[1.02] font-extralight tracking-[-0.02em]">
+          Photography
+        </h1>
+      </Reveal>
+      <Reveal delay={0.2} immediate>
+        <p className="mt-8 max-w-md font-serif text-2xl leading-snug tracking-[0.045em] text-paper italic">
+          from the street and the road
+        </p>
+      </Reveal>
+      <Reveal delay={0.3} immediate>
+        <div className="mt-8">
+          <Pill variant="solid" href={site.instagram} target="_blank" rel="noreferrer">
+            Instagram <span aria-hidden>↗</span>
+          </Pill>
+        </div>
+      </Reveal>
+    </>
+  )
+}
+
+interface StageProps {
+  globe: React.ReactNode
+  stack: React.ReactNode
+}
+
+/*
+ * Desktop: a tall section whose inner frame sticks to the screen. Over the
+ * first half of the scroll the title fades away and the globe rises from
+ * just below the fold, growing to full size; the print stack slides in
+ * beside it. The last stretch holds the finished view.
+ */
+function DesktopStage({ globe, stack }: StageProps) {
+  const track = useRef<HTMLElement>(null)
+  const globeBox = useRef<HTMLDivElement>(null)
+  // progress through the section, 0 to 1, held at 1 once past it. Worked
+  // out from the page scroll by hand rather than with useScroll's target:
+  // that hands the animations to the browser's scroll timeline, which drops
+  // them (snapping everything back to its starting look) past the end.
+  const { scrollY } = useScroll()
+  const span = useRef({ top: 0, length: 1 })
+  const p = useTransform(scrollY, (y) =>
+    Math.min(1, Math.max(0, (y - span.current.top) / span.current.length)),
+  )
+
+  // how far below its final spot the globe starts, so only its top shows
+  // above the fold. Measured, since it depends on the window's height.
+  const [drop, setDrop] = useState(400)
+  // how far the globe rises at the end, to show its bottom edge
+  const [rise, setRise] = useState(0)
+  // where the scroll prompt goes: concentric with the globe as it first
+  // peeks up, just above its edge
+  const [arc, setArc] = useState<null | { cx: number; cy: number; r: number }>(null)
+  useEffect(() => {
+    const measure = () => {
+      const el = globeBox.current
+      const section = track.current
+      if (!el || !section) return
+      const top = section.getBoundingClientRect().top + window.scrollY
+      span.current = {
+        top,
+        length: Math.max(1, section.offsetHeight - window.innerHeight),
+      }
+      const h = window.innerHeight
+      const size = el.offsetWidth
+      // in the end the globe's top sits a little under the 72px nav
+      const finalTop = 72 + GLOBE_TOP
+      // starting scaled up, its top should sit at 74% of the screen
+      setDrop(0.74 * h - finalTop - (size * (1 - START_SCALE)) / 2)
+      // the disc's bottom (it's inset 4% in its box), plus a little room
+      setRise(Math.max(0, finalTop + 0.96 * size + 40 - h))
+      // the globe's box starts with its top at 74% of the screen; the disc
+      // inside it is 92% of the box
+      const shownSize = size * START_SCALE
+      setArc({
+        cx: el.offsetLeft + size / 2,
+        cy: 0.74 * h + shownSize / 2,
+        r: 0.46 * shownSize + 44,
+      })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [])
+
+  // timings in screen heights of scrolling, out of STAGE_SCROLL
+  const at = (screens: number) => screens / STAGE_SCROLL
+  const titleOpacity = useTransform(p, [0, at(0.3)], [1, 0])
+  const titleY = useTransform(p, [0, at(0.3)], [0, -60])
+  const badgeOpacity = useTransform(p, [0, at(0.11)], [1, 0])
+  const globeScale = useTransform(p, [0, at(0.7)], [START_SCALE, 1])
+  // the globe rises into place, holds there a while, then keeps rising
+  // until its bottom edge shows, while the prints stay put
+  const globeY = useTransform(
+    p,
+    [0, at(0.7), at(1.05), at(1.75)],
+    [drop, 0, 0, -rise],
+  )
+  const stackOpacity = useTransform(p, [at(0.42), at(0.73)], [0, 1])
+  // the prints rise from below as they fade in, as the globe does
+  const stackY = useTransform(p, [at(0.4), at(0.77)], [140, 0])
+
+  // the stack can't be clicked until it has mostly faded in
+  const [stackLive, setStackLive] = useState(false)
+  useMotionValueEvent(stackOpacity, 'change', (v) => setStackLive(v > 0.6))
+
+  return (
+    <section ref={track} className="relative h-[300svh]">
+      {/* the background: fireflies on the dark, held to the screen... */}
+      <div aria-hidden className="pointer-events-none absolute inset-0">
+        <div className="sticky top-0 h-svh overflow-hidden">
+          <GlowField variant="stage" />
+        </div>
+      </div>
+      {/* ...under the water, which belongs to the first screen and scrolls
+          up and away with the page as on the home page, draining off at its
+          bottom edge, so the fireflies come out from under it */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh">
+        <LiquidIridescence
+          dim={0.85}
+          fadeBottom="clamp(420px,52vw,980px)"
+          className="bottom-[calc(clamp(280px,34vw,640px)*-1)]"
+        />
+      </div>
+
+      <div className="sticky top-0 h-svh overflow-hidden">
+
+        {/* title, bottom left, as on the home hero */}
+        <motion.div
+          style={{ opacity: titleOpacity, y: titleY }}
+          className="pointer-events-none absolute inset-0 z-10"
+        >
+          <div className="mx-auto flex h-full max-w-[1440px] flex-col justify-end px-10 pb-20">
+            <div className="pointer-events-auto w-fit">
+              <TitleBlock />
+            </div>
+          </div>
+        </motion.div>
+
+        {/* the scroll prompt, curving just above the globe's edge */}
+        {arc && (
+          <motion.div
+            style={{ opacity: badgeOpacity }}
+            className="pointer-events-none absolute inset-0 z-30"
+          >
+            <Reveal delay={0.5} immediate className="absolute inset-0">
+              <ScrollArc cx={arc.cx} cy={arc.cy} radius={arc.r} />
+            </Reveal>
+          </motion.div>
+        )}
+
+        {/* the prints and the globe, side by side. The globe is bigger than
+            the screen: its top shows in full, and the bottom edge of the
+            screen cuts it off, like a horizon. */}
+        <div className="absolute inset-x-0 top-[72px] bottom-0 z-20 flex items-center justify-center gap-[clamp(1.5rem,3vw,3.5rem)] px-10">
+          <motion.div
+            style={{ opacity: stackOpacity, y: stackY }}
+            className={
+              'w-[clamp(270px,24vw,380px)] shrink-0 ' +
+              (stackLive ? '' : 'pointer-events-none')
+            }
+            aria-hidden={!stackLive}
+          >
+            {stack}
+          </motion.div>
+          <motion.div
+            ref={globeBox}
+            style={{ scale: globeScale, y: globeY, marginTop: GLOBE_TOP }}
+            // as big as the width allows, up to about three quarters showing
+            className="w-[min(calc(133svh-160px),66vw)] shrink-0 self-start"
+          >
+            {globe}
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  )
+}
+
+// the globe starts this much larger than its final size, rising like a
+// horizon from the bottom of the screen, and shrinks into place
+const START_SCALE = 1.3
+// how many screen heights of scrolling the stage takes: its section is this
+// plus one screen tall
+const STAGE_SCROLL = 2
+// the gap between the nav and the top of the globe, in its final place
+const GLOBE_TOP = 40
+
+/*
+ * Phones: the title fills the first screen with the badge, then the print
+ * stack, then the globe, each settling in as it scrolls into view.
+ */
+function PhoneStage({ globe, stack }: StageProps) {
+  return (
+    <section className="relative overflow-hidden">
+      <LiquidIridescence dim={0.85} fadeBottom="clamp(200px,40vw,420px)" />
+      {/* below the title the water gives way to dark, with fireflies */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[80svh] bottom-0">
+        <GlowField variant="gallery" />
+      </div>
+      <div className="relative z-10 flex min-h-svh flex-col justify-end px-6 pt-28 pb-28 md:px-10">
+        <TitleBlock />
+        <Reveal delay={0.4} immediate className="absolute right-6 bottom-6 hidden [@media(min-height:560px)]:block">
+          <ScrollBadge />
+        </Reveal>
+      </div>
+      <div className="relative z-10 px-6 pb-24 md:px-10">
+        <Reveal className="mx-auto w-[min(78vw,340px)]">{stack}</Reveal>
+        <Reveal className="mx-auto mt-16 max-w-[520px]">{globe}</Reveal>
+      </div>
+    </section>
   )
 }

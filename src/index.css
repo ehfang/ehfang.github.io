@@ -300,3 +300,38 @@ body {
     transform: none;
   }
 }
+
+/* Photography globe: the star for the photo on show. It spins in like the
+   rail's sparkle, then keeps a slow, bright pulse. */
+.globe-star-active {
+  display: inline-block;
+  text-shadow:
+    0 0 10px rgb(255 226 168 / 0.95),
+    0 0 22px rgb(246 211 148 / 0.7),
+    0 0 3px rgb(255 240 210 / 1);
+  animation:
+    rail-spark-in 1050ms cubic-bezier(0.4, 0, 0.2, 1) both,
+    globe-star-pulse 2.4s ease-in-out 1050ms infinite;
+}
+@keyframes globe-star-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    text-shadow:
+      0 0 10px rgb(255 226 168 / 0.95),
+      0 0 22px rgb(246 211 148 / 0.7),
+      0 0 3px rgb(255 240 210 / 1);
+  }
+  50% {
+    transform: scale(1.18);
+    text-shadow:
+      0 0 16px rgb(255 226 168 / 1),
+      0 0 38px rgb(246 211 148 / 0.85),
+      0 0 4px rgb(255 240 210 / 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-star-active {
+    animation: none;
+  }
+}
