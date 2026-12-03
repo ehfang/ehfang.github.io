@@ -21,8 +21,8 @@ import { cn } from '../../lib/cn'
  */
 
 const DEG = Math.PI / 180
-/** land, darkest to brightest, in clear steps (about 17, 23, 29, 33, 48 and
-    61 in average brightness, drawn as on the globe). At its size, 6px or so
+/** land, darkest to brightest: all drawn at full strength, each step
+    brighter only by drawing more ink, in clear steps. At its size, 6px or so
     on a computer screen, straight strokes stay crisp and curves blur, so the
     top is '$', not '@', whose curls go soft and look dimmer than '#'. Left
     out as too close to a neighbour: '+' (draws the same as '='), and '%'
@@ -36,11 +36,7 @@ const LOOKS: { ch: string; color: string }[] = [
   ...[0, 1, 2].map((i) => ({ ch: '.', color: `rgba(166, 164, 156, ${0.15 + i * 0.07})` })),
   ...[0, 1, 2].map((i) => ({ ch: '-', color: `rgba(242, 240, 234, ${0.32 + i * 0.11})` })),
   ...[0, 1, 2].map((i) => ({ ch: ':', color: `rgba(242, 240, 234, ${0.32 + i * 0.11})` })),
-  // (from 80% to full over the first six; '@' at full too, brighter by its ink)
-  ...LAND_RAMP.split('').map((ch, i) => ({
-    ch,
-    color: `rgba(242, 240, 234, ${0.8 + Math.min(1, i / (LAND_RAMP.length - 2)) * 0.2})`,
-  })),
+  ...LAND_RAMP.split('').map((ch) => ({ ch, color: 'rgb(242, 240, 234)' })),
 ]
 const SEA = 0
 const PARALLEL = 3
