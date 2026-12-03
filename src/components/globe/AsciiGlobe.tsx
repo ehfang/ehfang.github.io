@@ -21,10 +21,13 @@ import { cn } from '../../lib/cn'
  */
 
 const DEG = Math.PI / 180
-/** land, darkest to brightest: each character draws more ink than the one
-    before it in Geist Mono (about 3, 6, 8, 10, 17, 20 and 24 pixels' worth
-    at the globe's size). '+' and '=' draw the same, so only one is in. */
-const LAND_RAMP = '-~=*#%@'
+/** land, darkest to brightest, as they look rather than as they measure:
+    mostly by ink (in Geist Mono at the globe's size, about 3, 6, 8, 10, 20,
+    17 and 24 pixels' worth), but '#' after '%', since its straight bars all
+    but join up into a solid weave that looks brighter than '%''s scattered
+    curves, though '%' puts out a little more light. '+' and '=' draw the
+    same, so only one is in. */
+const LAND_RAMP = '-~=*%#@'
 
 /** Every look a cell can have: a character and a colour. Three shades each
     of ocean dot and grid line (shadow to light), then the land ramp. */
