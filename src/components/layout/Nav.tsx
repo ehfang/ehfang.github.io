@@ -96,10 +96,10 @@ export function Nav() {
           <Link
             to={PHOTO_PATH}
             className={cn(
-              'inline-flex h-9 items-center rounded-full border px-5 font-mono text-xs tracking-[0.18em] uppercase transition-colors duration-500 ease-editorial',
+              'inline-flex h-9 items-center rounded-full border-[1.5px] px-5 font-mono text-xs font-medium tracking-[0.18em] uppercase transition-colors duration-500 ease-editorial',
               onPhotography
                 ? 'border-paper bg-paper text-ink'
-                : 'border-line text-paper hover:border-paper',
+                : 'border-paper/45 text-paper hover:border-paper',
             )}
           >
             Photography
@@ -177,7 +177,7 @@ export function Nav() {
                 <Link
                   to={PHOTO_PATH}
                   onClick={() => setMenuOpen(false)}
-                  className="font-serif text-4xl tracking-[0.03em] italic text-paper"
+                  className="font-serif text-4xl tracking-[0.01em] text-paper"
                 >
                   Photography
                 </Link>

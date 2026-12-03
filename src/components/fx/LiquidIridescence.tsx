@@ -17,7 +17,7 @@ void main() {
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`
 
-const FRAG = `
+const FRAG_TEMPLATE = `
 precision highp float;
 uniform vec2 u_res;
 uniform float u_time;
@@ -36,6 +36,12 @@ uniform vec2 u_vel;
 // every fragment, so this genuinely skips the loop rather than masking it —
 // without it an idle visitor pays for 30 dead rings on every pixel, forever.
 uniform float u_live;
+// Keeping the full range: how far the field's values reach right now (its
+// low and high ends, measured a few times a second), so the low end can be
+// kept reaching ink. u_measure
+// draws the raw field instead, for that measuring.
+uniform vec2 u_range;
+uniform float u_measure;
 
 // Two separate fields do the work. The rings propagate — they're the part that
 // spreads across the pond. The stir is continuous and stays under the cursor —
@@ -182,20 +188,18 @@ void main() {
     fbm(pr + 3.2 * q + vec2(1.7, 9.2) + t * 0.45),
     fbm(pr + 3.2 * q + vec2(8.3, 2.8) - t * 0.3));
   float f = fbm(pf + 3.0 * r);
+  if (u_measure > 0.5) {
+    gl_FragColor = vec4(f, f, f, 1.0);
+    return;
+  }
+  /*RANGE*/
 
   // Glacier pigments (NatParksPalettes: Glacier, spine; Denali + Arches supply
   // the lateral partners). The water and mid bands each blend two pigments of
   // similar value but different hue, driven by separate noise channels (q, r),
   // so the mixing stays legible instead of collapsing to one luminance ramp —
   // a single-hue teal ramp would read flat where the old pond/pink split did not.
-  vec3 ink         = vec3(0.008, 0.024, 0.039);
-  vec3 glacier     = vec3(0.004, 0.208, 0.239);
-  vec3 moraine     = vec3(0.125, 0.133, 0.243);
-  vec3 meltwater   = vec3(0.031, 0.502, 0.588);
-  vec3 cirque      = vec3(0.047, 0.384, 0.686);
-  vec3 shallows    = vec3(0.345, 0.702, 0.780);
-  vec3 rime        = vec3(0.478, 0.831, 0.894);
-  vec3 snow        = vec3(0.722, 0.988, 0.988);
+/*PALETTE*/
   vec3 coal        = vec3(0.0, 0.0, 0.0);
 
   // Pigment exchange under the blade: each band takes on some of the other's
@@ -227,6 +231,51 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`
 
+/* The pigments, darkest to brightest: ink, the two water-band colours, the
+   two mid-band colours, then shallows, rime and snow for the crests.
+   "glacier" is the site's own; "astral" is a night-sky version for the
+   Photography page, the water gone deep navy and indigo with periwinkle
+   and starlight crests. */
+const PALETTES = {
+  glacier: {
+    ink: [0.008, 0.024, 0.039],
+    glacier: [0.004, 0.208, 0.239],
+    moraine: [0.125, 0.133, 0.243],
+    meltwater: [0.031, 0.502, 0.588],
+    cirque: [0.047, 0.384, 0.686],
+    shallows: [0.345, 0.702, 0.78],
+    // the crests, toned down a touch so the brightest water isn't glaring
+    rime: [0.44, 0.77, 0.83],
+    snow: [0.6, 0.84, 0.86],
+  },
+  astral: {
+    ink: [0.004, 0.008, 0.035],
+    glacier: [0.02, 0.043, 0.18],
+    moraine: [0.078, 0.039, 0.204],
+    meltwater: [0.11, 0.2, 0.55],
+    cirque: [0.212, 0.157, 0.58],
+    shallows: [0.38, 0.45, 0.84],
+    rime: [0.62, 0.66, 0.94],
+    snow: [0.88, 0.89, 1.0],
+  },
+} satisfies Record<string, Record<string, [number, number, number]>>
+
+export type LiquidPalette = keyof typeof PALETTES
+
+// How the range is stretched: the low end always down to the deep ink, the
+// high end only up to the blues, so the palest crests aren't forced in and
+// show only now and then
+const RANGE =
+  'f = mix(0.1, 0.8, clamp((f - u_range.x) / max(u_range.y - u_range.x, 0.08), 0.0, 1.0));'
+
+const fragFor = (palette: LiquidPalette) =>
+  FRAG_TEMPLATE.replace('/*RANGE*/', RANGE).replace(
+    '/*PALETTE*/',
+    Object.entries(PALETTES[palette])
+      .map(([name, rgb]) => `  vec3 ${name} = vec3(${rgb.map((c) => c.toFixed(3)).join(', ')});`)
+      .join('\n'),
+  )
+
 interface LiquidIridescenceProps {
   className?: string
   /** exposure multiplier, 0–1 — lower where text must stay sovereign */
@@ -241,6 +290,8 @@ interface LiquidIridescenceProps {
    * end on a hard line; this lets it drain into the page instead.
    */
   fadeBottom?: number | string
+  /** the colours: the site's glacier water, or a night-sky version */
+  palette?: LiquidPalette
 }
 
 /* A straight linear ramp leaves a Mach band where the fade starts: the eye
@@ -262,6 +313,7 @@ export function LiquidIridescence({
   scrim = false,
   ripples = true,
   fadeBottom,
+  palette = 'glacier',
 }: LiquidIridescenceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const reduced = useReducedMotion()
@@ -285,7 +337,7 @@ export function LiquidIridescence({
     }
     const program = gl.createProgram()!
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT))
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG))
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragFor(palette)))
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
     gl.useProgram(program)
@@ -311,6 +363,52 @@ export function LiquidIridescence({
     const uLive = gl.getUniformLocation(program, 'u_live')
     gl.uniform1f(uDim, dim)
     gl.uniform2f(uVel, 1, 0)
+
+    // Measuring the range: a few times a second the raw field is drawn into
+    // a tiny offscreen image and read back; the values a few percent in from
+    // each end become its low and high. The range eases towards each new
+    // measurement, so the stretch never visibly pumps.
+    const uRange = gl.getUniformLocation(program, 'u_range')
+    const uMeasure = gl.getUniformLocation(program, 'u_measure')
+    const MW = 48
+    const tex = gl.createTexture()
+    const fbo = gl.createFramebuffer()
+    let mh = 27
+    const sizeMeasure = () => {
+      mh = Math.max(8, Math.round((MW * canvas.height) / Math.max(1, canvas.width)))
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, MW, mh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+    }
+    let pixels = new Uint8Array(0)
+    const range = { lo: 0.2, hi: 0.8, toLo: 0.2, toHi: 0.8, measured: 0, eased: 0 }
+    const measure = (now: number) => {
+      if (pixels.length !== MW * mh * 4) pixels = new Uint8Array(MW * mh * 4)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
+      gl.viewport(0, 0, MW, mh)
+      gl.uniform2f(uRes, MW, mh)
+      gl.uniform1f(uMeasure, 1)
+      gl.uniform1f(uTime, now)
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+      gl.readPixels(0, 0, MW, mh, gl.RGBA, gl.UNSIGNED_BYTE, pixels)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+      gl.viewport(0, 0, canvas.width, canvas.height)
+      gl.uniform2f(uRes, canvas.width, canvas.height)
+      gl.uniform1f(uMeasure, 0)
+      const values: number[] = []
+      for (let i = 0; i < pixels.length; i += 4) values.push(pixels[i])
+      values.sort((a, b) => a - b)
+      range.toLo = values[Math.floor(values.length * 0.04)] / 255
+      range.toHi = values[Math.floor(values.length * 0.96)] / 255
+      if (!range.measured) {
+        range.lo = range.toLo
+        range.hi = range.toHi
+      }
+      range.measured = now
+    }
 
     let raf = 0
     let disposed = false
@@ -360,6 +458,13 @@ export function LiquidIridescence({
 
     const drawFrame = () => {
       const now = (performance.now() - start) / 1000
+      if (!range.measured || now - range.measured > 0.35) measure(now)
+      // ease towards the latest measurement over a second or two
+      const k = 1 - Math.exp(-Math.max(0, now - range.eased) / 1.4)
+      range.eased = now
+      range.lo += (range.toLo - range.lo) * k
+      range.hi += (range.toHi - range.hi) * k
+      gl.uniform2f(uRange, range.lo, range.hi)
       if (wake) {
         const prevX = curX
         const prevY = curY
@@ -445,6 +550,7 @@ export function LiquidIridescence({
       // canvas (StrictMode/HMR) with a fresh program whose uniforms are 0
       gl.viewport(0, 0, w, h)
       gl.uniform2f(uRes, w, h)
+      sizeMeasure()
       drawFrame() // keep a valid frame even when the loop is paused
     }
 
@@ -495,7 +601,7 @@ export function LiquidIridescence({
       io.disconnect()
       if (wake) window.removeEventListener('pointermove', onPointerMove)
     }
-  }, [reduced, dim, ripples])
+  }, [reduced, dim, ripples, palette])
 
   return (
     <div

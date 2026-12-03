@@ -13,6 +13,11 @@ import { cn } from '../../lib/cn'
  *
  * It spins slowly on its own, can be dragged (with a little momentum), and
  * turns to bring a place to the front whenever `focus` changes.
+ *
+ * Given `sun`, it's lit as the Earth was at that moment: the half facing the
+ * sun is bright, the night half dim (with enough fill light to keep its
+ * coastlines), and the light sweeps round to a new `sun` over a second or so.
+ * Without it, the light comes from the upper left of the view.
  */
 
 const DEG = Math.PI / 180
@@ -42,7 +47,7 @@ const SPIN_PAUSE = 4500
 const STAR_GAP = 26
 /** how far up or down it can be tilted */
 const MAX_PITCH = 60 * DEG
-/** light from the upper left, a little in front */
+/** the light without a `sun`: from the upper left of the view, a little in front */
 const LIGHT = (() => {
   const v = [-0.55, 0.5, 0.67]
   const n = Math.hypot(...v)
@@ -61,8 +66,26 @@ interface AsciiGlobeProps {
   maxScale?: number
   /** character cells across the disc at normal size: more is finer */
   density?: number
+  /** where the sun is overhead (the subsolar point), in degrees */
+  sun?: { lat: number; lng: number }
+  /** kept up to date with where the globe faces, for things drawn round it */
+  viewOut?: React.RefObject<GlobeView | null>
   className?: string
 }
+
+/** Where the globe faces (radians), and its element on the page. */
+export interface GlobeView {
+  yaw: number
+  pitch: number
+  el: HTMLElement
+}
+
+/** A point on the globe as a unit vector, in the same axes the drawing uses. */
+const toVec = (lat: number, lng: number): [number, number, number] => [
+  Math.cos(lat * DEG) * Math.sin(lng * DEG),
+  Math.sin(lat * DEG),
+  Math.cos(lat * DEG) * Math.cos(lng * DEG),
+]
 
 /** The shortest signed angle from a to b. */
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
@@ -78,8 +101,12 @@ export function AsciiGlobe({
   onSelect,
   maxScale = 1,
   density = 72,
+  sun,
+  viewOut,
   className,
 }: AsciiGlobeProps) {
+  const viewOutRef = useRef(viewOut)
+  viewOutRef.current = viewOut
   const densityRef = useRef(density)
   densityRef.current = density
   const reduced = useReducedMotion()
@@ -112,6 +139,12 @@ export function AsciiGlobe({
 
   const placesRef = useRef(places)
   placesRef.current = places
+
+  // the sun's direction: where it's heading, and where the light is now on
+  // its way there (null until there is a sun, then it starts in place)
+  const sunTarget = useRef<[number, number, number] | null>(null)
+  sunTarget.current = sun ? toVec(sun.lat, sun.lng) : null
+  const sunNow = useRef<[number, number, number] | null>(null)
 
   // turn to the focused place. The first one is a jump, not a turn, so the
   // page opens already looking at the photo's location.
@@ -234,7 +267,9 @@ export function AsciiGlobe({
 
     const resize = () => {
       size = el.clientWidth
-      res = Math.min(2, (window.devicePixelRatio || 1) * maxScale)
+      // (up to 3 for a globe that's never scaled up, as on phones: it's small,
+      // so drawing it at the screen's full sharpness costs little)
+      res = Math.min(maxScale > 1 ? 2 : 3, (window.devicePixelRatio || 1) * maxScale)
       canvas.width = Math.round(size * res)
       canvas.height = Math.round(size * res)
     }
@@ -276,10 +311,25 @@ export function AsciiGlobe({
         }
       }
 
+      if (viewOutRef.current && wrapRef.current)
+        viewOutRef.current.current = { yaw: v.yaw, pitch: v.pitch, el: wrapRef.current }
+
       const cy = Math.cos(v.yaw)
       const sy = Math.sin(v.yaw)
       const cp = Math.cos(v.pitch)
       const sp = Math.sin(v.pitch)
+
+      // ease the sunlight towards its new place, along the shortest way round
+      const target = sunTarget.current
+      if (!target) sunNow.current = null
+      else if (!sunNow.current || reduced) sunNow.current = [...target]
+      else {
+        const k = 1 - Math.pow(0.996, dt)
+        const n = sunNow.current.map((c, i) => c + (target[i] - c) * k)
+        const len = Math.hypot(n[0], n[1], n[2]) || 1
+        sunNow.current = [n[0] / len, n[1] / len, n[2] / len]
+      }
+      const S = sunNow.current
       const R = size * 0.46
       const c = size / 2
 
@@ -303,7 +353,7 @@ export function AsciiGlobe({
 
       ctx.setTransform(res, 0, 0, res, 0, 0)
       ctx.clearRect(0, 0, size, size)
-      ctx.font = `${font}px 'IBM Plex Mono', ui-monospace, monospace`
+      ctx.font = `${font}px 'Geist Mono Variable', ui-monospace, monospace`
       ctx.textBaseline = 'middle'
 
       // Each cell gets one look (a character and a colour). Rather than draw
@@ -338,9 +388,12 @@ export function AsciiGlobe({
           const Z = -x * sy + z1 * cy
           const lat = Math.asin(Math.max(-1, Math.min(1, y1))) / DEG
           const lng = Math.atan2(X, Z) / DEG
-          // some fill light, so the shaded side still shows its coastlines
-          const light =
-            0.3 + 0.7 * Math.max(0, x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2])
+          // some fill light, so the night side still shows its coastlines;
+          // the day side starts a touch before the terminator, for twilight
+          const facing = S
+            ? X * S[0] + y1 * S[1] + Z * S[2]
+            : x * LIGHT[0] + y * LIGHT[1] + z * LIGHT[2]
+          const light = 0.3 + 0.7 * Math.max(0, S ? (facing + 0.08) / 1.08 : facing)
           let look = -1
           if (isLand(lat, lng)) {
             // most of the lit side sits mid-ramp; only the brightest spot is dense
@@ -516,11 +569,12 @@ export function AsciiGlobe({
         className,
       )}
     >
-      {/* the planet itself: a dark disc that quiets the water behind it,
-          lit a touch from the upper left, with a faint rim of light */}
+      {/* the planet itself: a solid dark disc, so nothing behind it (stars
+          or water) shows through, lit a touch from the upper left, with a
+          faint rim of light */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-[4%] rounded-full bg-[radial-gradient(circle_at_36%_32%,rgb(19_19_18/0.72)_0%,rgb(10_10_9/0.86)_62%,rgb(10_10_9/0.9)_100%)] shadow-[0_0_14px_rgb(242_240_234/0.12),0_0_60px_rgb(242_240_234/0.06),inset_0_0_0_1px_rgb(242_240_234/0.07),inset_8px_10px_40px_rgb(242_240_234/0.05)]"
+        className="pointer-events-none absolute inset-[4%] rounded-full bg-[radial-gradient(circle_at_36%_32%,rgb(22_22_21)_0%,rgb(12_12_11)_62%,rgb(10_10_9)_100%)] shadow-[0_0_14px_rgb(242_240_234/0.12),0_0_60px_rgb(242_240_234/0.06),inset_0_0_0_1px_rgb(242_240_234/0.07),inset_8px_10px_40px_rgb(242_240_234/0.05)]"
       />
       <canvas
         ref={canvasRef}

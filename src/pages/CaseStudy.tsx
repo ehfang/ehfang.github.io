@@ -68,7 +68,7 @@ const components: Components = {
   ),
   li: ({ children }) => <li className="cs-li">{children}</li>,
   blockquote: ({ children }) => (
-    <blockquote className="my-8 border-l border-line pl-6 font-serif text-2xl leading-relaxed tracking-[0.04em] text-paper italic md:text-[1.7rem] [&_p]:my-0 [&_p]:font-serif [&_p]:text-inherit [&_p]:[font-size:inherit] [&_p]:[letter-spacing:inherit] [&_p]:leading-relaxed">
+    <blockquote className="my-8 border-l border-line pl-6 font-serif text-2xl leading-relaxed tracking-[0.01em] text-paper md:text-[1.7rem] [&_p]:my-0 [&_p]:font-serif [&_p]:text-inherit [&_p]:[font-size:inherit] [&_p]:[letter-spacing:inherit] [&_p]:leading-relaxed">
       {children}
     </blockquote>
   ),
@@ -126,7 +126,7 @@ export function CaseStudy() {
           <h1 className="mt-5 text-[clamp(2.4rem,6vw,4.25rem)] leading-[1.04] font-extralight tracking-[-0.02em] text-paper">
             {cs.title}
           </h1>
-          <p className="mt-7 font-serif text-[clamp(1.45rem,2.5vw,1.85rem)] leading-[1.35] tracking-[0.04em] text-mist italic">
+          <p className="mt-7 font-serif text-[clamp(1.45rem,2.5vw,1.85rem)] leading-[1.35] tracking-[0.01em] text-mist">
             {cs.subtitle}
           </p>
         </Reveal>

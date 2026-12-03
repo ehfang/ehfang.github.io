@@ -124,7 +124,7 @@ export function FloatingHero() {
           className={`right-[10%] bottom-[24%] hidden lg:tall:block`}
         >
           <Fade delay={1.45}>
-            <p className="pointer-events-none font-serif text-3xl text-mist/80 italic">
+            <p className="pointer-events-none font-serif text-3xl text-mist/80">
               making tech more human
             </p>
           </Fade>
@@ -132,7 +132,7 @@ export function FloatingHero() {
 
         {/* the name field — static so it stays anchored while the accents drift */}
         <div className="mx-auto w-full max-w-[1440px]">
-          {/* -ml cancels Switzer's left side bearing on the display caps, so
+          {/* -ml cancels the display face's left side bearing on the display caps, so
               EMILY/FANG optically align with the mono line and pills below
               instead of sitting ~9-17px inset. In em so it tracks the clamp;
               0.085 splits the hinted bearing across the clamp's range
@@ -145,7 +145,7 @@ export function FloatingHero() {
             <Rise delay={0.5}>
               <span className="flex items-baseline gap-6">
                 Fang
-                <span className="hidden font-serif text-[clamp(1.5rem,2.3vw,2rem)] tracking-[0.045em] normal-case italic text-mist sm:inline">
+                <span className="hidden font-serif text-[clamp(1.5rem,2.3vw,2rem)] tracking-[0.01em] normal-case text-mist sm:inline">
                   &amp; photography
                 </span>
               </span>

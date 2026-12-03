@@ -3,8 +3,7 @@
 import { publications } from './publications.js'
 
 export const aboutParagraphs: string[] = [
-  "I'm a PhD student in Industrial Engineering at North Carolina State University, focusing on **Human Factors Engineering** and **Human-Computer Interaction**. My research explores how emerging technologies like AR and VR can enhance learning, occupational safety, and user experience.",
-  "With a background in mixed-methods research, I bridge the gap between qualitative insights and quantitative data to create meaningful, user-centered solutions. I'm passionate about making technology more intuitive and accessible.",
+  "I'm a PhD student in Industrial Engineering at North Carolina State University, focusing on **Human Factors Engineering** and **Human-Computer Interaction**. My research explores how emerging technologies like AR and VR can enhance learning, human information processing, occupational safety, and user experience.",
 ]
 
 // counted from the publications list rather than hand-maintained, so adding a

@@ -17,7 +17,7 @@ export function SectionHeading({ title, accent }: SectionHeadingProps) {
         {accent && (
           <>
             {' '}
-            <span className="font-serif tracking-[0.03em] italic">{accent}</span>
+            <span className="font-serif tracking-[0.01em]">{accent}</span>
           </>
         )}
       </h2>

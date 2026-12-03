@@ -1,8 +1,6 @@
-import '@fontsource/instrument-serif/400.css'
 import '@fontsource/ma-shan-zheng/400.css'
-import '@fontsource/instrument-serif/400-italic.css'
-import '@fontsource/ibm-plex-mono/400.css'
-import '@fontsource/ibm-plex-mono/500.css'
+import '@fontsource-variable/geist/wght.css'
+import '@fontsource-variable/geist-mono/wght.css'
 import './index.css'
 
 import { StrictMode } from 'react'

@@ -1,4 +1,5 @@
 import {
+  easeOut,
   motion,
   useMotionValueEvent,
   useScroll,
@@ -7,17 +8,26 @@ import {
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence } from 'motion/react'
 import { Lightbox } from '../components/gallery/Lightbox'
-import { GlowField } from '../components/fx/GlowField'
+import { Starfield } from '../components/fx/Starfield'
 import { LiquidIridescence } from '../components/fx/LiquidIridescence'
-import { FeaturedShuffle } from '../components/gallery/FeaturedShuffle'
-import { AsciiGlobe } from '../components/globe/AsciiGlobe'
+import { FeaturedShuffle, type Browse } from '../components/gallery/FeaturedShuffle'
+import { AsciiGlobe, type GlobeView } from '../components/globe/AsciiGlobe'
 import { Pill } from '../components/ui/Pill'
 import { Reveal } from '../components/ui/Reveal'
 import { ScrollArc } from '../components/ui/ScrollArc'
 import { ScrollBadge } from '../components/ui/ScrollBadge'
 import { photoPlaces, placeOf } from '../data/photoPlaces'
-import { photos } from '../data/photos'
+import { photos, type Photo } from '../data/photos'
+import { subsolarPoint } from '../lib/sun'
 import { site } from '../data/site'
+
+// where the sun was overhead when a photo was taken
+const sunAt = (photo: Photo) =>
+  photo.takenAt ? subsolarPoint(new Date(photo.takenAt)) : undefined
+
+// the photos taken at a place, in gallery order
+const photosAt = (id: string) =>
+  photos.map((_, i) => i).filter((i) => placeOf(photos[i])?.id === id)
 
 // only stars that have at least one photo
 const starPlaces = photoPlaces.filter((place) =>
@@ -101,33 +111,62 @@ export function Photography() {
     setFocus((f) => ({ id: placeOf(photos[i])?.id ?? f.id, nonce: f.nonce + 1 }))
   }
 
-  // a star deals the next print from its place, going round them in order
+  // The caption always offers ‹ 2 / 6 › to step through the photos from
+  // the place of the one on top; clicking its star steps forward too.
   const showPlace = (id: string) => {
-    const here = photos
-      .map((photo, i) => ({ photo, i }))
-      .filter(({ photo }) => placeOf(photo)?.id === id)
-      .map(({ i }) => i)
+    const here = photosAt(id)
     if (!here.length) return
     const at = here.indexOf(index)
     show(here[(at + 1) % here.length])
   }
+  const herePlace = placeOf(photos[index])
+  const hereList = herePlace ? photosAt(herePlace.id) : [index]
+  const browse: Browse = {
+    at: hereList.indexOf(index) + 1,
+    total: hereList.length,
+    place: herePlace?.label ?? '',
+    step: (by) => {
+      const at = hereList.indexOf(index)
+      show(hereList[(at + by + hereList.length) % hereList.length])
+    },
+  }
 
+  // where the globe faces, each frame, so the sky behind it turns with it
+  const globeView = useRef<GlobeView | null>(null)
+  const takenAt = photos[index].takenAt
+  const sky = (
+    <Starfield view={globeView} when={takenAt ? new Date(takenAt) : undefined} />
+  )
   const globe = (
     <AsciiGlobe
+      viewOut={globeView}
       places={starPlaces}
       activeId={placeOf(photos[index])?.id}
       focus={focus}
       onSelect={showPlace}
       maxScale={desktop ? START_SCALE : 1}
       // finer characters on a big screen, for more detail
-      density={desktop ? 210 : 72}
+      density={desktop ? 210 : 110}
+      // lit as the Earth was when the photo was taken
+      sun={sunAt(photos[index])}
     />
   )
   // the full-size viewer. Arrowing through it and closing leaves the stack
   // (and the globe) on the photo you ended on.
+  // Every photo looked at in it counts as seen, so Shuffle won't deal it
+  // again this round.
   const [viewing, setViewing] = useState<number | null>(null)
+  const view = (i: number) => {
+    seen.current.add(i)
+    setViewing(i)
+  }
   const closeViewer = () => {
-    if (viewing !== null && viewing !== index) show(viewing)
+    if (viewing !== null && viewing !== index) {
+      show(viewing)
+    } else {
+      // Shuffle's next pick may have just been looked at
+      setUpNext(pickNext(index, seen.current, run.current))
+    }
     setViewing(null)
   }
 
@@ -137,16 +176,17 @@ export function Photography() {
       index={index}
       upNext={upNext}
       onChange={show}
-      onOpen={setViewing}
+      onOpen={view}
+      browse={browse}
     />
   )
 
   return (
     <main>
       {desktop ? (
-        <DesktopStage globe={globe} stack={stack} />
+        <DesktopStage globe={globe} stack={stack} sky={sky} />
       ) : (
-        <PhoneStage globe={globe} stack={stack} />
+        <PhoneStage globe={globe} stack={stack} sky={sky} />
       )}
 
       <AnimatePresence>
@@ -155,7 +195,7 @@ export function Photography() {
             photos={photos}
             index={viewing}
             onClose={closeViewer}
-            onNavigate={setViewing}
+            onNavigate={view}
           />
         )}
       </AnimatePresence>
@@ -177,13 +217,13 @@ function TitleBlock() {
         </h1>
       </Reveal>
       <Reveal delay={0.2} immediate>
-        <p className="mt-8 max-w-md font-serif text-2xl leading-snug tracking-[0.045em] text-paper italic">
+        <p className="mt-8 max-w-md font-serif text-2xl leading-snug tracking-[0.01em] text-paper">
           from the street and the road
         </p>
       </Reveal>
       <Reveal delay={0.3} immediate>
         <div className="mt-8">
-          <Pill variant="solid" href={site.instagram} target="_blank" rel="noreferrer">
+          <Pill variant="outline" href={site.instagram} target="_blank" rel="noreferrer">
             Instagram <span aria-hidden>↗</span>
           </Pill>
         </div>
@@ -195,6 +235,8 @@ function TitleBlock() {
 interface StageProps {
   globe: React.ReactNode
   stack: React.ReactNode
+  /** the night sky behind the globe */
+  sky: React.ReactNode
 }
 
 /*
@@ -203,7 +245,7 @@ interface StageProps {
  * just below the fold, growing to full size; the print stack slides in
  * beside it. The last stretch holds the finished view.
  */
-function DesktopStage({ globe, stack }: StageProps) {
+function DesktopStage({ globe, stack, sky }: StageProps) {
   const track = useRef<HTMLElement>(null)
   const globeBox = useRef<HTMLDivElement>(null)
   // progress through the section, 0 to 1, held at 1 once past it. Worked
@@ -269,9 +311,14 @@ function DesktopStage({ globe, stack }: StageProps) {
     [0, at(0.7), at(1.05), at(1.75)],
     [drop, 0, 0, -rise],
   )
-  const stackOpacity = useTransform(p, [at(0.42), at(0.73)], [0, 1])
-  // the prints rise from below as they fade in, as the globe does
-  const stackY = useTransform(p, [at(0.4), at(0.77)], [140, 0])
+  // The prints come in slowly over most of the globe's rise, settling just
+  // before it holds: they rise from below as the globe does, fading in and
+  // coming into focus (a blur that sharpens) as the page scrolls, so they
+  // develop into view rather than appear. Eased at both ends.
+  const stackOpacity = useTransform(p, [at(0.18), at(0.5), at(0.95)], [0, 0.45, 1])
+  const stackY = useTransform(p, [at(0.12), at(1)], [200, 0], { ease: easeOut })
+  const stackBlur = useTransform(p, [at(0.18), at(0.9)], [16, 0], { ease: easeOut })
+  const stackFilter = useTransform(stackBlur, (b) => (b < 0.2 ? 'none' : `blur(${b.toFixed(1)}px)`))
 
   // the stack can't be clicked until it has mostly faded in
   const [stackLive, setStackLive] = useState(false)
@@ -279,17 +326,19 @@ function DesktopStage({ globe, stack }: StageProps) {
 
   return (
     <section ref={track} className="relative h-[300svh]">
-      {/* the background: fireflies on the dark, held to the screen... */}
+      {/* the background: the night sky as it was when the photo was
+          taken, held to the screen... */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="sticky top-0 h-svh overflow-hidden">
-          <GlowField variant="stage" />
+          {sky}
         </div>
       </div>
       {/* ...under the water, which belongs to the first screen and scrolls
           up and away with the page as on the home page, draining off at its
-          bottom edge, so the fireflies come out from under it */}
+          bottom edge, so the stars come out from under it */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh">
         <LiquidIridescence
+          palette="astral"
           dim={0.85}
           fadeBottom="clamp(420px,52vw,980px)"
           className="bottom-[calc(clamp(280px,34vw,640px)*-1)]"
@@ -327,7 +376,7 @@ function DesktopStage({ globe, stack }: StageProps) {
             screen cuts it off, like a horizon. */}
         <div className="absolute inset-x-0 top-[72px] bottom-0 z-20 flex items-center justify-center gap-[clamp(1.5rem,3vw,3.5rem)] px-10">
           <motion.div
-            style={{ opacity: stackOpacity, y: stackY }}
+            style={{ opacity: stackOpacity, y: stackY, filter: stackFilter }}
             className={
               'w-[clamp(270px,24vw,380px)] shrink-0 ' +
               (stackLive ? '' : 'pointer-events-none')
@@ -363,13 +412,16 @@ const GLOBE_TOP = 40
  * Phones: the title fills the first screen with the badge, then the print
  * stack, then the globe, each settling in as it scrolls into view.
  */
-function PhoneStage({ globe, stack }: StageProps) {
+function PhoneStage({ globe, stack, sky }: StageProps) {
   return (
     <section className="relative overflow-hidden">
-      <LiquidIridescence dim={0.85} fadeBottom="clamp(200px,40vw,420px)" />
-      {/* below the title the water gives way to dark, with fireflies */}
+      {/* the water belongs to the first screen, draining off at its foot */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-svh">
+        <LiquidIridescence palette="astral" dim={0.85} fadeBottom="clamp(200px,40vw,420px)" />
+      </div>
+      {/* below the title the water gives way to the night sky */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[80svh] bottom-0">
-        <GlowField variant="gallery" />
+        {sky}
       </div>
       <div className="relative z-10 flex min-h-svh flex-col justify-end px-6 pt-28 pb-28 md:px-10">
         <TitleBlock />

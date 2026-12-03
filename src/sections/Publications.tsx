@@ -54,7 +54,7 @@ export function Publications() {
                      one line within the 180px label column. */
                   /^\d{4}$/.test(group)
                     ? 'text-6xl font-extralight tracking-[-0.02em]'
-                    : 'font-serif text-3xl tracking-[0.03em] whitespace-nowrap italic',
+                    : 'font-serif text-3xl tracking-[0.01em] whitespace-nowrap',
                 )}
               >
                 {group}
