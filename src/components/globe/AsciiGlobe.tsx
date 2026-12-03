@@ -21,18 +21,21 @@ import { cn } from '../../lib/cn'
  */
 
 const DEG = Math.PI / 180
-/** land, darkest to brightest */
-const LAND_RAMP = '-=+*#%'
+/** land, darkest to brightest: each character draws more ink than the one
+    before it in Geist Mono (about 3, 6, 8, 10, 17, 20 and 24 pixels' worth
+    at the globe's size). '+' and '=' draw the same, so only one is in. */
+const LAND_RAMP = '-~=*#%@'
 
 /** Every look a cell can have: a character and a colour. Three shades each
     of ocean dot and grid line (shadow to light), then the land ramp. */
 const LOOKS: { ch: string; color: string }[] = [
-  ...[0, 1, 2].map((i) => ({ ch: '.', color: `rgba(166, 164, 156, ${0.11 + i * 0.06})` })),
-  ...[0, 1, 2].map((i) => ({ ch: '-', color: `rgba(242, 240, 234, ${0.26 + i * 0.1})` })),
-  ...[0, 1, 2].map((i) => ({ ch: ':', color: `rgba(242, 240, 234, ${0.26 + i * 0.1})` })),
+  ...[0, 1, 2].map((i) => ({ ch: '.', color: `rgba(166, 164, 156, ${0.15 + i * 0.07})` })),
+  ...[0, 1, 2].map((i) => ({ ch: '-', color: `rgba(242, 240, 234, ${0.32 + i * 0.11})` })),
+  ...[0, 1, 2].map((i) => ({ ch: ':', color: `rgba(242, 240, 234, ${0.32 + i * 0.11})` })),
+  // (from 80% to full over the first six; '@' at full too, brighter by its ink)
   ...LAND_RAMP.split('').map((ch, i) => ({
     ch,
-    color: `rgba(242, 240, 234, ${0.5 + (i / (LAND_RAMP.length - 1)) * 0.45})`,
+    color: `rgba(242, 240, 234, ${0.8 + Math.min(1, i / (LAND_RAMP.length - 2)) * 0.2})`,
   })),
 ]
 const SEA = 0
@@ -257,9 +260,15 @@ export function AsciiGlobe({
     if (!ctx) return
 
     let size = 0
-    // the canvas's pixels per CSS pixel: enough for the globe at its largest,
-    // but no more than 2, since every extra pixel is drawn every frame
+    // the canvas's pixels per CSS pixel: one per pixel of the screen at the
+    // size the globe is shown, but no more than 2, since every extra pixel is
+    // drawn every frame
     let res = 1
+    // the scale the globe is shown at that `res` is fitted to; it starts at
+    // the largest, and follows the globe as it's scaled, once it settles
+    let fitScale = maxScale
+    let lastShown = 0
+    let shownSince = 0
     let frame = 0
     let lastT = performance.now()
     let lastDraw = 0
@@ -269,7 +278,7 @@ export function AsciiGlobe({
       size = el.clientWidth
       // (up to 3 for a globe that's never scaled up, as on phones: it's small,
       // so drawing it at the screen's full sharpness costs little)
-      res = Math.min(maxScale > 1 ? 2 : 3, (window.devicePixelRatio || 1) * maxScale)
+      res = Math.min(maxScale > 1 ? 2 : 3, (window.devicePixelRatio || 1) * fitScale)
       canvas.width = Math.round(size * res)
       canvas.height = Math.round(size * res)
     }
@@ -338,6 +347,20 @@ export function AsciiGlobe({
       // `density` cells across the disc at its normal size, each a little
       // wider than its character so the art stays airy.
       const shown = el.getBoundingClientRect().width / size
+      // Match the canvas to the size the globe is shown at, once its scaling
+      // has held still a moment (re-fitting every frame while it's scaled
+      // would be slow). A canvas drawn for a bigger globe and shrunk to fit
+      // loses a different slice of each row of characters, so some rows come
+      // out crisp and others soft and dim.
+      if (maxScale > 1 && shown) {
+        if (Math.abs(shown - lastShown) > 0.002) {
+          lastShown = shown
+          shownSince = now
+        } else if (now - shownSince > 150 && Math.abs(shown - fitScale) > 0.002) {
+          fitScale = Math.min(maxScale, Math.max(0.3, shown))
+          resize()
+        }
+      }
       // (capped, so the big globe at the top of the page stays quick to draw)
       const across = Math.min(
         260,
@@ -373,6 +396,11 @@ export function AsciiGlobe({
 
       for (let row = 0; row < rows; row++) {
         const py = y0 + (row + 0.5) * cellH
+        // where the row is drawn: on a whole pixel of the canvas, so every
+        // row's thin strokes (the dashes most of all) sit on the pixel grid
+        // the same way; left between pixels, some rows came out crisp and
+        // bright and others smeared and dim
+        const ty = Math.round(py * res) / res
         const y = -(py - c) / R
         line.fill(null)
         for (let col = 0; col < cols; col++) {
@@ -396,13 +424,13 @@ export function AsciiGlobe({
           const light = 0.3 + 0.7 * Math.max(0, S ? (facing + 0.08) / 1.08 : facing)
           let look = -1
           if (isLand(lat, lng)) {
-            // most of the lit side sits mid-ramp; only the brightest spot is dense
-            look =
-              LAND +
-              Math.min(
-                LAND_RAMP.length - 1,
-                Math.floor(Math.pow(light, 1.8) * LAND_RAMP.length),
-              )
+            // rings of equal width round the sun, one per step of the ramp,
+            // from the densest right under it out to the twilight edge (just
+            // past 90°, or at it without a sun); beyond, the night side is
+            // all the faintest step
+            const away = Math.acos(Math.max(-1, Math.min(1, facing))) / DEG
+            const ring = Math.floor(away / ((S ? 94.6 : 90) / LAND_RAMP.length))
+            look = LAND + Math.max(0, LAND_RAMP.length - 1 - ring)
           } else {
             const shade = Math.min(2, Math.floor(((light - 0.3) / 0.7) * 3))
             // latitude and longitude lines every 30°, across the ocean: their
@@ -419,12 +447,12 @@ export function AsciiGlobe({
             const l = (line[look] ??= new Array(cols).fill(' '))
             l[col] = LOOKS[look].ch
           } else {
-            out[look].push(px, py)
+            out[look].push(px, ty)
           }
         }
         if (rowStrings)
           line.forEach((l, look) => {
-            if (l) out[look].push(py, l.join('').trimEnd())
+            if (l) out[look].push(ty, l.join('').trimEnd())
           })
       }
 
