@@ -8,6 +8,12 @@ interface StarfieldProps {
   view: React.RefObject<GlobeView | null>
   /** the moment to show the sky for */
   when?: Date
+  /** how bright the stars are, 0–1 (lower where they crowd closer together,
+      as on phones) */
+  brightness?: number
+  /** how many stars twinkle, as a multiple of the usual share (about one
+      in four bright stars): more where fewer stars are on screen at once */
+  twinkles?: number
   className?: string
 }
 
@@ -57,7 +63,17 @@ function starColor(bv: number): [number, number, number] {
  *
  * The sun is drawn too, as a soft glow, when it's on the far side.
  */
-export function Starfield({ view, when, className }: StarfieldProps) {
+export function Starfield({
+  view,
+  when,
+  brightness = 1,
+  twinkles = 1,
+  className,
+}: StarfieldProps) {
+  const brightnessRef = useRef(brightness)
+  brightnessRef.current = brightness
+  const twinklesRef = useRef(twinkles)
+  twinklesRef.current = twinkles
   const reduced = useReducedMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   // the sky's turn and the sun, eased towards their new values
@@ -82,6 +98,11 @@ export function Starfield({ view, when, className }: StarfieldProps) {
     let colors: string[] = []
     // the same colours as bare "r,g,b", for the halos' gradients
     let tints: string[] = []
+    // how each star would twinkle, each at its own pace: per star, how fast
+    // in radians a second, where in its cycle it starts, and its draw in the
+    // lottery for which ones do (under 1 for about one in four of those
+    // bright enough to see it, a few fainter ones; `twinkles` scales that)
+    let twinkle: Float32Array | null = null
     let frame = 0
     let last = performance.now()
     let lastDraw = 0
@@ -96,6 +117,7 @@ export function Starfield({ view, when, className }: StarfieldProps) {
       stars = new Float32Array(n * 5)
       colors = new Array(n)
       tints = new Array(n)
+      twinkle = new Float32Array(n * 3)
       for (let i = 0; i < n; i++) {
         const [ra, dec, mag, bv] = STARS.slice(i * 4, i * 4 + 4)
         stars[i * 5] = Math.cos(dec * DEG)
@@ -106,6 +128,9 @@ export function Starfield({ view, when, className }: StarfieldProps) {
         const [r, g, b] = starColor(bv)
         colors[i] = `rgb(${r | 0},${g | 0},${b | 0})`
         tints[i] = `${r | 0},${g | 0},${b | 0}`
+        twinkle[i * 3] = 1.2 + Math.random() * 2
+        twinkle[i * 3 + 1] = Math.random() * Math.PI * 2
+        twinkle[i * 3 + 2] = Math.random() / (mag < 4.6 ? 0.25 : 0.05)
       }
     })
 
@@ -173,7 +198,14 @@ export function Starfield({ view, when, className }: StarfieldProps) {
         if (px < -4 || py < -4 || px > box.width + 4 || py > box.height + 4) continue
         if (Math.hypot(px - cx, py - cy) < radius) continue
         const size = stars[o + 3]
-        ctx.globalAlpha = stars[o + 4]
+        // a twinkling star holds bright most of the time, then dips almost
+        // to nothing and comes back, each on its own beat
+        let shine = stars[o + 4] * brightnessRef.current
+        if (twinkle && !reduced && twinkle[i * 3 + 2] < twinklesRef.current) {
+          const wave = 0.5 + 0.5 * Math.sin((t / 1000) * twinkle[i * 3] + twinkle[i * 3 + 1])
+          shine *= 1 - 0.85 * wave ** 4
+        }
+        ctx.globalAlpha = shine
         ctx.fillStyle = colors[i]
         if (size < 1.5) ctx.fillRect(px - size / 2, py - size / 2, size, size)
         else {
@@ -188,7 +220,7 @@ export function Starfield({ view, when, className }: StarfieldProps) {
             halo.addColorStop(0, `rgba(${tints[i]},0.3)`)
             halo.addColorStop(0.3, `rgba(${tints[i]},0.1)`)
             halo.addColorStop(1, `rgba(${tints[i]},0)`)
-            ctx.globalAlpha = stars[o + 4]
+            ctx.globalAlpha = shine
             ctx.fillStyle = halo
             ctx.fillRect(px - reach, py - reach, reach * 2, reach * 2)
           }

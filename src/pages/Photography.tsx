@@ -26,8 +26,21 @@ const sunAt = (photo: Photo) =>
   photo.takenAt ? subsolarPoint(new Date(photo.takenAt)) : undefined
 
 // the photos taken at a place, in gallery order
+/** A photo's local time of day, in minutes after midnight, read straight
+    from its timestamp (written in the place's own time); photos without
+    one sort last. */
+const timeOfDay = (photo: Photo) => {
+  const t = photo.takenAt?.match(/T(\d\d):(\d\d)/)
+  return t ? Number(t[1]) * 60 + Number(t[2]) : 24 * 60
+}
+
+// a place's photos run from morning to night, whatever day each was taken,
+// so stepping through them moves the sun one way round the globe
 const photosAt = (id: string) =>
-  photos.map((_, i) => i).filter((i) => placeOf(photos[i])?.id === id)
+  photos
+    .map((_, i) => i)
+    .filter((i) => placeOf(photos[i])?.id === id)
+    .sort((a, b) => timeOfDay(photos[a]) - timeOfDay(photos[b]))
 
 // only stars that have at least one photo
 const starPlaces = photoPlaces.filter((place) =>
@@ -135,7 +148,15 @@ export function Photography() {
   const globeView = useRef<GlobeView | null>(null)
   const takenAt = photos[index].takenAt
   const sky = (
-    <Starfield view={globeView} when={takenAt ? new Date(takenAt) : undefined} />
+    <Starfield
+      view={globeView}
+      when={takenAt ? new Date(takenAt) : undefined}
+      // the phone's narrower screen packs the same sky in tighter, so it's dimmer
+      brightness={desktop ? 1 : 0.6}
+      // and the wide screen shows fewer stars at a time, so more of them
+      // twinkle there
+      twinkles={desktop ? 2 : 1}
+    />
   )
   const globe = (
     <AsciiGlobe
