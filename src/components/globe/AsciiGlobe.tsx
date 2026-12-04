@@ -277,8 +277,14 @@ export function AsciiGlobe({
     const resize = () => {
       size = el.clientWidth
       // (up to 3 for a globe that's never scaled up, as on phones: it's small,
-      // so drawing it at the screen's full sharpness costs little)
-      res = Math.min(maxScale > 1 ? 2 : 3, (window.devicePixelRatio || 1) * fitScale)
+      // so drawing it at the screen's full sharpness costs little. Scaled up
+      // past 1.6, it's drawn as if at 1.6 and stretched the rest: it's on
+      // the move then, so the slight softness doesn't show, and a canvas
+      // sized for the full scale held up frames as the prints came in.)
+      res = Math.min(
+        maxScale > 1 ? 2 : 3,
+        (window.devicePixelRatio || 1) * Math.min(fitScale, 1.6),
+      )
       canvas.width = Math.round(size * res)
       canvas.height = Math.round(size * res)
     }

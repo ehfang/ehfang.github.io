@@ -61,6 +61,10 @@
      blend into the body text) */
   --color-link-hover: #f6d394;
   --glow-link: 0 0 16px rgb(246 211 148 / 0.75), 0 0 3px rgb(246 211 148 / 0.5);
+  /* the same glow for icons, which take a drop shadow rather than a text
+     shadow (a drop shadow's blur is about half a text shadow's for the same
+     spread) */
+  --glow-link-icon: drop-shadow(0 0 8px rgb(246 211 148 / 0.75)) drop-shadow(0 0 1.5px rgb(246 211 148 / 0.5));
 
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Geist Serif', Georgia, serif;
@@ -328,6 +332,88 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .globe-star-active {
+    animation: none;
+  }
+}
+
+/* Header: the Photography link, two prints drawn in swirling pastel. The
+   prints' outline is a mask (set inline, from Nav) over layers of colour,
+   each moving on its own clock so the colour never settles into a pattern:
+   a pastel wheel turning underneath, so every part of the mark is always in
+   colour, and two sets of soft blobs drifting and turning over it along
+   different paths. The layers only move (transforms), never repaint, so
+   the browser can run them on the graphics card without holding up the
+   page; animating the gradients' own colours redrew them every frame, and
+   with the page scrolling that held frames up by 100ms or more. */
+.prints-swirl {
+  position: relative;
+  overflow: hidden;
+  -webkit-mask: var(--prints-mask) center / 100% 100% no-repeat;
+  mask: var(--prints-mask) center / 100% 100% no-repeat;
+}
+.prints-swirl > span {
+  position: absolute;
+  inset: -75%;
+  will-change: transform;
+}
+.prints-swirl > .sw-wheel {
+  background: conic-gradient(
+    #ffadc8,
+    #ffc9a0,
+    #fff2a0,
+    #b4f5c0,
+    #a8e6ff,
+    #b4b0ff,
+    #f0b0ff,
+    #ffadc8
+  );
+  animation: sw-turn 5.3s linear infinite;
+}
+.prints-swirl > .sw-blobs-a {
+  background:
+    radial-gradient(circle at 35% 35%, #ff9ec4 0, #ff9ec400 18%),
+    radial-gradient(circle at 68% 62%, #8fdcff 0, #8fdcff00 17%);
+  animation: sw-drift-a 3.7s ease-in-out infinite alternate;
+}
+.prints-swirl > .sw-blobs-b {
+  background:
+    radial-gradient(circle at 60% 30%, #fff08a 0, #fff08a00 15%),
+    radial-gradient(circle at 32% 70%, #c9b4ff 0, #c9b4ff00 16%);
+  animation: sw-drift-b 2.9s ease-in-out infinite alternate;
+}
+@keyframes sw-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sw-drift-a {
+  0% {
+    transform: translate(-12%, 8%) rotate(0deg);
+  }
+  50% {
+    transform: translate(10%, -6%) rotate(140deg);
+  }
+  100% {
+    transform: translate(-4%, -12%) rotate(260deg);
+  }
+}
+@keyframes sw-drift-b {
+  0% {
+    transform: translate(10%, 10%) rotate(0deg);
+  }
+  45% {
+    transform: translate(-12%, 2%) rotate(-120deg);
+  }
+  100% {
+    transform: translate(6%, -10%) rotate(-230deg);
+  }
+}
+/* still while the page scrolls (Nav sets the class) */
+html.scrolling .prints-swirl > span {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prints-swirl > span {
     animation: none;
   }
 }

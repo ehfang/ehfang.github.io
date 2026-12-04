@@ -10,11 +10,9 @@ export function Footer() {
         {/* contact on every page, so readers can reach out wherever they finish */}
         <p className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-xs tracking-[0.2em] text-ash uppercase">
           <span>Emily Fang — {site.location}</span>
+          {/* (LinkedIn and GitHub are in the header, on every page) */}
           <a href={`mailto:${site.email}`} className={`${linkClass} normal-case tracking-[0.08em]`}>
             {site.email}
-          </a>
-          <a href={site.linkedin} target="_blank" rel="noreferrer" className={`${linkClass} normal-case tracking-[0.08em]`}>
-            LinkedIn&thinsp;↗
           </a>
         </p>
         <p className="text-sm font-light text-ash">

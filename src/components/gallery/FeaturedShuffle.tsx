@@ -141,13 +141,16 @@ export function FeaturedShuffle({
         </AnimatePresence>
 
         {/* sits on the stack, not the print, so it stays put while the
-            print flies off; the dark glass keeps it readable on bright photos */}
+            print flies off; the dark fill keeps it readable on bright photos.
+            (Solid, not frosted: a backdrop blur here sits inside the stack
+            that fades, slides and sharpens in as the Photography page
+            scrolls, and redrawing it held up frames for 100ms or more.) */}
         <button
           type="button"
           onClick={shuffle}
           aria-label="Shuffle to another photo"
           title="Shuffle"
-          className="absolute right-4 bottom-4 z-10 grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-paper/60 bg-ink/55 text-paper backdrop-blur-sm transition-colors duration-500 ease-editorial hover:border-paper hover:bg-ink/70"
+          className="absolute right-4 bottom-4 z-10 grid h-10 w-10 place-items-center rounded-full border-[1.5px] border-paper/60 bg-ink/65 text-paper transition-colors duration-500 ease-editorial hover:border-paper hover:bg-ink/80"
         >
           {/* on every shuffle the button lights up amber with the same glow
               as the home page's ✦, then fades back */}
