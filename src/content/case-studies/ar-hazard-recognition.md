@@ -1,6 +1,6 @@
 | | |
 |---|---|
-| **Role** | Designer and developer. I built the app in Unity (with some help from Matin Malaek), designed its interaction and interface, and wrote and evaluated the hazard prompt. I co-presented the live demo with Matin Malaek and Madison Roy. |
+| **Role** | Designer and developer. I built the app in Unity, designed its interaction and interface, and wrote and evaluated the hazard prompt. I co-presented the live demo with Matin Malaek. |
 | **Timeline** | Aug 2025 – Oct 2026 |
 | **Platform** | Meta Quest 3, mixed reality (passthrough), hand tracking |
 | **Methods** | Interaction design for hands-free use, iterative prompt design, evaluation against expert-annotated images |
