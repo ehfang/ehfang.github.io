@@ -32,6 +32,22 @@ const glowHover =
 const navIconClass = `-m-3 inline-flex p-3 text-paper ${glowHover}`
 // LinkedIn and GitHub (IconLink) at the same size and stroke as these
 const profileIcon = 'size-[18px] [&_g]:[stroke-width:1.6]'
+/* The phone menu's pages: large and light, with the same gold glow on tap or
+   hover. The page you're on is underlined, as Case studies is on desktop. */
+const menuPage = cn(
+  'text-4xl font-extralight tracking-[-0.02em] text-paper underline-offset-[10px] hover:decoration-link-hover',
+  glowHover,
+)
+const menuCurrent = 'underline decoration-paper decoration-1'
+// the menu's profile icons, a size up from the bar's for a thumb
+const menuProfileIcon = 'size-5 [&_g]:[stroke-width:1.6]'
+/** the menu's rows rise in one after another */
+const rise = (i: number) => ({
+  initial: { opacity: 0, y: 24 },
+  animate: { opacity: 1, y: 0 },
+  transition: { duration: 0.8, delay: 0.07 * i, ease: EASE_EDITORIAL },
+})
+
 const stroke = {
   fill: 'none',
   stroke: 'currentColor',
@@ -65,6 +81,50 @@ function Swirl({ style, className }: { style: React.CSSProperties; className?: s
   )
 }
 
+/** The Photography mark with its glow: a bolder copy, blurred, behind it.
+    (The blur sits on a wrapper: on the masked element itself it would blur
+    the colour before the mask cut it out, leaving a sharp outline, not a
+    glow.) The glow brightens when `lit`, or when the enclosing link (a
+    `group`) is hovered or focused. Its size comes from `className`. */
+function PrintsMark({ lit, className }: { lit: boolean; className: string }) {
+  return (
+    <span aria-hidden className={cn('relative block', className)}>
+      <span
+        className={cn(
+          'absolute inset-0 transition-[opacity,filter,scale] duration-500 ease-editorial group-hover:scale-115 group-hover:opacity-100 group-hover:blur-[6px] group-focus-visible:scale-115 group-focus-visible:opacity-100 group-focus-visible:blur-[6px]',
+          lit ? 'scale-115 opacity-100 blur-[6px]' : 'opacity-60 blur-[3px]',
+        )}
+      >
+        <Swirl style={printsGlowMask} className="size-full" />
+      </span>
+      <Swirl style={printsMask} className="relative size-full" />
+    </span>
+  )
+}
+
+/* Lucide's house and a mail outline, for the header's Home and Contact
+   links, desktop and phone menu alike */
+function HomeGlyph({ className = 'size-[18px]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <g {...stroke}>
+        <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+      </g>
+    </svg>
+  )
+}
+function MailGlyph({ className = 'size-[18px]' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className}>
+      <g {...stroke}>
+        <rect x="2.5" y="5" width="19" height="14" rx="2" />
+        <path d="m3 6.5 9 6.5 9-6.5" />
+      </g>
+    </svg>
+  )
+}
+
 export function Nav() {
   const { pathname } = useLocation()
   const onPhotography = pathname === PHOTO_PATH
@@ -81,13 +141,19 @@ export function Nav() {
 
   useEffect(() => setMenuOpen(false), [pathname])
 
-  // the Photography mark's swirl holds still while the page scrolls (it
-  // keeps its colours, just stops moving): animating it then cost frames on
-  // the Photography page's scroll-driven globe
+  // on the Photography page at desktop widths, the mark's swirl holds still
+  // while the page scrolls (it keeps its colours, just stops moving). Any
+  // animation there, even a plain spinning dot, cost the scroll-driven globe
+  // frames. Phones and tablets get a fixed-size globe in the page's normal
+  // flow, and other pages have no globe; there the moving swirl measured as
+  // free.
   useEffect(() => {
+    if (!onPhotography) return
     const root = document.documentElement
+    const desktop = window.matchMedia('(min-width: 1024px)')
     let timer = 0
     const onScroll = () => {
+      if (!desktop.matches) return
       root.classList.add('scrolling')
       clearTimeout(timer)
       timer = window.setTimeout(() => root.classList.remove('scrolling'), 250)
@@ -96,8 +162,10 @@ export function Nav() {
     return () => {
       window.removeEventListener('scroll', onScroll)
       clearTimeout(timer)
+      // leaving the page mid-scroll mustn't leave the swirl paused
+      root.classList.remove('scrolling')
     }
-  }, [])
+  }, [onPhotography])
 
   // the menu only exists below the lg breakpoint; close it (and unlock
   // scrolling) if the window is widened past it while open
@@ -141,12 +209,7 @@ export function Nav() {
             }}
             className={navIconClass}
           >
-            <svg viewBox="0 0 24 24" aria-hidden className="size-[18px]">
-              <g {...stroke}>
-                <path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-                <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
-              </g>
-            </svg>
+            <HomeGlyph />
           </Link>
           {/* the home page's last section, which is otherwise a long scroll
               away. (Already home with #contact in the URL, the router sees
@@ -161,12 +224,7 @@ export function Nav() {
             }}
             className={navIconClass}
           >
-            <svg viewBox="0 0 24 24" aria-hidden className="size-[18px]">
-              <g {...stroke}>
-                <rect x="2.5" y="5" width="19" height="14" rx="2" />
-                <path d="m3 6.5 9 6.5 9-6.5" />
-              </g>
-            </svg>
+            <MailGlyph />
           </Link>
           {/* the outside profiles, after the ways to reach the site's own
               pages and contact: LinkedIn first, the one recruiters look for.
@@ -219,46 +277,51 @@ export function Nav() {
             aria-current={onPhotography ? 'page' : undefined}
             className="group relative -m-3 inline-flex p-3 focus-visible:outline-none"
           >
-            {/* the glow: a bolder copy, blurred. (The blur sits on a wrapper:
-                on the masked element itself it would blur the colour before
-                the mask cut it out, leaving a sharp outline, not a glow.) */}
-            <span
-              aria-hidden
-              className={cn(
-                'absolute inset-3 transition-[opacity,filter,scale] duration-500 ease-editorial group-hover:scale-115 group-hover:opacity-100 group-hover:blur-[6px] group-focus-visible:scale-115 group-focus-visible:opacity-100 group-focus-visible:blur-[6px]',
-                onPhotography ? 'scale-115 opacity-100 blur-[6px]' : 'opacity-60 blur-[3px]',
-              )}
-            >
-              <Swirl style={printsGlowMask} className="size-full" />
-            </span>
-            <Swirl style={printsMask} className="size-[22px]" />
+            <PrintsMark lit={onPhotography} className="size-[22px]" />
           </Link>
         </div>
 
-        {/* mobile trigger */}
-        <button
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          aria-expanded={menuOpen}
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          className="flex h-10 w-10 flex-col items-center justify-center gap-[7px] lg:hidden"
-        >
-          <span
-            className={cn(
-              'h-px w-6 bg-paper transition-transform duration-500 ease-editorial',
-              menuOpen && 'translate-y-[4px] rotate-45',
-            )}
-          />
-          <span
-            className={cn(
-              'h-px w-6 bg-paper transition-transform duration-500 ease-editorial',
-              menuOpen && '-translate-y-[4px] -rotate-45',
-            )}
-          />
-        </button>
+        {/* phone and tablet: the Photography mark, in colour and set apart
+            by a divider as on desktop, then the menu button */}
+        <div className="flex items-center gap-5 lg:hidden">
+          <Link
+            to={PHOTO_PATH}
+            aria-label="Photography"
+            title="Photography"
+            aria-current={onPhotography ? 'page' : undefined}
+            className="group relative -m-3 inline-flex p-3 focus-visible:outline-none"
+          >
+            <PrintsMark lit={onPhotography} className="size-[22px]" />
+          </Link>
+          <span aria-hidden className="h-[18px] w-px bg-paper/20" />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            className="-mr-2 flex h-10 w-10 flex-col items-center justify-center gap-[7px]"
+          >
+            <span
+              className={cn(
+                'h-px w-6 bg-paper transition-transform duration-500 ease-editorial',
+                menuOpen && 'translate-y-[4px] rotate-45',
+              )}
+            />
+            <span
+              className={cn(
+                'h-px w-6 bg-paper transition-transform duration-500 ease-editorial',
+                menuOpen && '-translate-y-[4px] -rotate-45',
+              )}
+            />
+          </button>
+        </div>
       </nav>
 
-      {/* mobile overlay */}
+      {/* phone and tablet menu: the desktop header read top to bottom (the
+          pages, then Photography past a hairline), then the home page's
+          sections as the desktop's left rail has them, and the header's
+          contact and profile icons along the foot. As in the bar, an
+          underline marks the page you're on, and nothing else. */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -266,63 +329,106 @@ export function Nav() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5, ease: EASE_EDITORIAL }}
-            className="absolute inset-x-0 top-full z-40 flex h-[calc(100svh-4rem)] flex-col justify-between overflow-y-auto bg-ink px-6 pt-12 pb-10 md:h-[calc(100svh-72px)] md:px-10 lg:hidden"
+            className="absolute inset-x-0 top-full z-40 flex h-[calc(100svh-4rem)] flex-col justify-between gap-12 overflow-y-auto bg-ink px-6 pt-10 pb-10 md:h-[calc(100svh-72px)] md:px-10 lg:hidden"
           >
-            <div className="flex flex-col gap-7">
-              {sections.map(({ id, label }, i) => (
-                <motion.div
-                  key={id}
-                  initial={{ opacity: 0, y: 24 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    duration: 0.8,
-                    delay: 0.08 * i,
-                    ease: EASE_EDITORIAL,
-                  }}
-                >
+            <div className="flex flex-col">
+              <div className="flex flex-col items-start gap-6">
+                <motion.div {...rise(0)}>
                   <Link
-                    to={`/#${id}`}
-                    onClick={() => setMenuOpen(false)}
-                    className="text-4xl font-extralight tracking-[-0.02em] text-paper"
+                    to="/"
+                    aria-current={pathname === '/' ? 'page' : undefined}
+                    onClick={() => {
+                      setMenuOpen(false)
+                      if (pathname === '/') window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    className={cn(menuPage, pathname === '/' && menuCurrent)}
                   >
-                    {label}
+                    Home
                   </Link>
                 </motion.div>
-              ))}
-              <motion.div
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.4, ease: EASE_EDITORIAL }}
-                className="flex flex-col gap-7 border-t border-line-soft pt-7"
-              >
-                {/* separate pages, set apart below the divider */}
-                <Link
-                  to={WORK_PATH}
-                  onClick={() => setMenuOpen(false)}
-                  className="text-4xl font-extralight tracking-[-0.02em] text-paper"
-                >
-                  Case studies&thinsp;<span aria-hidden className="text-ash">→</span>
-                </Link>
+                <motion.div {...rise(1)}>
+                  <Link
+                    to={WORK_PATH}
+                    aria-current={onWork ? 'page' : undefined}
+                    onClick={() => setMenuOpen(false)}
+                    className={cn(menuPage, onWork && menuCurrent)}
+                  >
+                    Case studies
+                  </Link>
+                </motion.div>
+                <motion.div {...rise(2)}>
+                  <a href={site.resume} target="_blank" rel="noreferrer" className={menuPage}>
+                    Resume<span aria-hidden className="ml-[0.08em] text-ash">↗</span>
+                  </a>
+                </motion.div>
+              </div>
+
+              <motion.div {...rise(3)} className="mt-7 border-t border-line-soft pt-7">
                 <Link
                   to={PHOTO_PATH}
+                  aria-current={onPhotography ? 'page' : undefined}
                   onClick={() => setMenuOpen(false)}
-                  className="font-serif text-4xl tracking-[0.01em] text-paper"
+                  className="group inline-flex items-center gap-4 font-serif text-4xl tracking-[0.01em] text-paper focus-visible:outline-none"
                 >
+                  <PrintsMark lit={onPhotography} className="size-[30px]" />
                   Photography
                 </Link>
               </motion.div>
+
+              <motion.div {...rise(4)} className="mt-12">
+                <p className="font-mono text-[11px] tracking-[0.2em] text-ash uppercase">
+                  On the home page
+                </p>
+                {/* each row is a full-height tap target; the padding, not
+                    a gap, spaces them */}
+                <ul className="mt-2 flex flex-col items-start">
+                  {sections.map(({ id, label }) => (
+                    <li key={id}>
+                      <Link
+                        to={`/#${id}`}
+                        onClick={() => setMenuOpen(false)}
+                        className={cn(
+                          'inline-block py-3 font-mono text-xs tracking-[0.18em] text-paper uppercase',
+                          glowHover,
+                        )}
+                      >
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
             </div>
-            <motion.a
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.48, ease: EASE_EDITORIAL }}
-              href={site.resume}
-              target="_blank"
-              rel="noreferrer"
-              className="font-mono text-[12px] tracking-[0.2em] text-mist uppercase"
-            >
-              Resume ↗
-            </motion.a>
+
+            <motion.div {...rise(5)} className="flex items-center gap-8">
+              <Link
+                to="/#contact"
+                aria-label="Contact"
+                title="Contact"
+                onClick={() => {
+                  setMenuOpen(false)
+                  if (pathname === '/')
+                    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })
+                }}
+                className={navIconClass}
+              >
+                <MailGlyph className="size-5" />
+              </Link>
+              <IconLink
+                icon="linkedin"
+                href={site.linkedin}
+                label="LinkedIn"
+                className="-m-3 size-auto p-3"
+                iconClassName={menuProfileIcon}
+              />
+              <IconLink
+                icon="github"
+                href={site.github}
+                label="GitHub"
+                className="-m-3 size-auto p-3"
+                iconClassName={menuProfileIcon}
+              />
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>

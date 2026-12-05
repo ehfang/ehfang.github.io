@@ -408,7 +408,7 @@ body {
     transform: translate(6%, -10%) rotate(-230deg);
   }
 }
-/* still while the page scrolls (Nav sets the class) */
+/* still while the Photography page scrolls (Nav sets the class there only) */
 html.scrolling .prints-swirl > span {
   animation-play-state: paused;
 }

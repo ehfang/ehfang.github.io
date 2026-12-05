@@ -5,8 +5,15 @@
       "name": "website-v2",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "cwd": "F:\\Documents\\VS Code\\website-v2",
+      "cwd": "C:\\Users\\efang2\\Documents\\website-v2",
       "port": 5173
+    },
+    {
+      "name": "website-v2-build",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "preview", "--", "--port", "4173", "--strictPort"],
+      "cwd": "C:\\Users\\efang2\\Documents\\website-v2",
+      "port": 4173
     }
   ]
 }
