@@ -1,4 +1,4 @@
-# Emily Fang — Portfolio
+# Portfolio
 
 UX research and human factors work, alongside street and travel photography.
 
