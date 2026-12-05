@@ -43,8 +43,10 @@ const stamped = (file: string, v: string) => `/${file}${v ? `?v=${v}` : ''}`
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-/** strip the **bold** markers the About section renders itself */
-const plain = (s: string) => s.replace(/\*\*/g, '')
+/** strip the **bold** and [label](url) markup the About section renders
+    itself, keeping the labels */
+const plain = (s: string) =>
+  s.replace(/\*\*/g, '').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '$1')
 
 function structuredData() {
   const person = {

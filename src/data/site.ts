@@ -18,6 +18,11 @@ export const site = {
   name: 'Emily Fang',
   role: 'UX Researcher & Human Factors Engineer',
   heroDescription: 'PhD @ NC State',
+  /** the hero's one sentence: what the research is, in plain words */
+  heroSummary:
+    'I study how people learn, process information, and stay safe in augmented and virtual reality, and design XR tools that support them.',
+  /** the small line under the hero's buttons */
+  affiliation: 'Ph.D. student · North Carolina State University',
   location: 'Raleigh, NC',
   coordinates: '35.78° N · 78.64° W',
   email: 'efang2@ncsu.edu',

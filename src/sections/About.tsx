@@ -1,5 +1,5 @@
 import { GlowField } from '../components/fx/GlowField'
-import { aboutParagraphs, education, stats } from '../data/about'
+import { aboutGreeting, aboutParagraphs, education, stats } from '../data/about'
 import { Reveal } from '../components/ui/Reveal'
 import { RichText } from '../components/ui/RichText'
 import { SectionHeading } from '../components/ui/SectionHeading'
@@ -18,6 +18,11 @@ export function About() {
 
         <div className="grid gap-16 md:grid-cols-[1.2fr_1fr] md:gap-20">
           <div>
+            <Reveal>
+              <p className="mb-6 text-3xl font-extralight tracking-[-0.02em] text-paper md:text-4xl">
+                {aboutGreeting}
+              </p>
+            </Reveal>
             {aboutParagraphs.map((p, i) => (
               <Reveal key={i} delay={i * 0.08}>
                 <p className="mb-6 text-lg leading-relaxed font-light text-mist">
@@ -51,13 +56,14 @@ export function About() {
             <div className="mt-8">
               {education.map((e, i) => (
                 <Reveal key={e.degree} delay={i * 0.1}>
+                  {/* the years lead, so the list reads as a timeline */}
                   <div className="border-t border-line-soft py-7">
-                    <h4 className="text-xl font-light text-paper">{e.degree}</h4>
-                    <p className="mt-2 text-sm font-light text-mist">
-                      {e.school} · {e.dates}
+                    <p className="font-mono text-xs tracking-[0.18em] text-ash uppercase">
+                      {e.dates}
                     </p>
-                    <p className="mt-3 font-mono text-xs tracking-[0.18em] text-ash uppercase">
-                      {e.focus}
+                    <h4 className="mt-3 text-xl font-light text-paper">{e.degree}</h4>
+                    <p className="mt-2 text-sm font-light text-mist">
+                      {e.school} · {e.focus}
                     </p>
                   </div>
                 </Reveal>

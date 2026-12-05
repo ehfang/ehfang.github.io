@@ -2,8 +2,14 @@
 // uses nodenext resolution (TypeScript maps it back to publications.ts)
 import { publications } from './publications.js'
 
+/** the line that opens the About section */
+export const aboutGreeting = "Hi, I'm Emily."
+
+/* `**bold**` and `[label](https://…)` are rendered by RichText (and
+   stripped to plain text for crawlers by vite.config.ts). The first
+   paragraph is also the schema.org description, so it should stand alone. */
 export const aboutParagraphs: string[] = [
-  "I'm a PhD student in Industrial Engineering at North Carolina State University, focusing on **Human Factors Engineering** and **Human-Computer Interaction**. My research explores how emerging technologies like AR and VR can enhance learning, human information processing, occupational safety, and user experience.",
+  "I'm a third-year Ph.D. student in Human Factors in the [Edward P. Fitts Department of Industrial and Systems Engineering](https://ise.ncsu.edu/) at [North Carolina State University](https://www.ncsu.edu/), advised by [Dr. Karen B. Chen](https://ise.ncsu.edu/people/kbchen2/) in the [Virtual and Augmented Reality Lab](https://vr.ise.ncsu.edu/). My research looks at how AR and VR can support learning, information processing, and workplace safety. I build XR prototypes in Unity and evaluate them with mixed methods: think-aloud studies, interviews, workload measures, and cognitive tests. My work has been published in [Human Factors](https://journals.sagepub.com/home/hfs), the [HFES Annual Meeting](https://www.hfes.org/), and [ASEE](https://www.asee.org/). I also earned my B.S. in Industrial Engineering at NC State.",
 ]
 
 // counted from the publications list rather than hand-maintained, so adding a
