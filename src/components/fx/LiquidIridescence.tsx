@@ -276,6 +276,30 @@ const fragFor = (palette: LiquidPalette) =>
       .join('\n'),
   )
 
+/* What shows where the water can't be drawn: no WebGL (graphics
+   acceleration off, a blocked GPU, remote desktop), a shader this GPU won't
+   build, or a lost GPU context. Soft pools of the palette's own water over
+   its ink, toned by the same exposure and vignette as the shader, so the
+   hero reads as still water rather than a bare page. It sits under the
+   canvas, which paints every pixel opaque once it draws, so where WebGL
+   works it is never seen. */
+const fallbackFor = (palette: LiquidPalette, dim: number) => {
+  const p = PALETTES[palette]
+  const k = dim * 0.86
+  const c = (rgb: readonly number[], a = 1) =>
+    `rgb(${rgb.map((v) => Math.round(Math.min(1, v * k) * 255)).join(' ')} / ${a})`
+  return [
+    // vignette, settling the light back into the ink, as the shader does
+    `radial-gradient(ellipse 75% 75% at 50% 50%, transparent 40%, ${c(p.ink, 0.9)} 100%)`,
+    `radial-gradient(ellipse 34% 28% at 68% 34%, ${c(p.shallows, 0.55)}, transparent 70%)`,
+    `radial-gradient(ellipse 46% 38% at 30% 30%, ${c(p.meltwater, 0.8)}, transparent 70%)`,
+    `radial-gradient(ellipse 50% 42% at 76% 62%, ${c(p.cirque, 0.7)}, transparent 72%)`,
+    `radial-gradient(ellipse 60% 50% at 20% 72%, ${c(p.moraine, 0.9)}, transparent 75%)`,
+    `radial-gradient(ellipse 80% 70% at 50% 45%, ${c(p.glacier)}, transparent 80%)`,
+    c(p.ink),
+  ].join(', ')
+}
+
 interface LiquidIridescenceProps {
   className?: string
   /** exposure multiplier, 0–1 — lower where text must stay sovereign */
@@ -327,7 +351,12 @@ export function LiquidIridescence({
       stencil: false,
       powerPreference: 'low-power',
     })
-    if (!gl) return // no WebGL: the ink background simply stays
+    // no WebGL: the still fallback under the canvas shows instead. Said in
+    // the console, since nothing on the page can tell why it's still.
+    if (!gl) {
+      console.warn('LiquidIridescence: WebGL unavailable, showing the still fallback')
+      return
+    }
 
     const compile = (type: number, src: string) => {
       const shader = gl.createShader(type)!
@@ -339,7 +368,13 @@ export function LiquidIridescence({
     gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT))
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragFor(palette)))
     gl.linkProgram(program)
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      console.warn(
+        'LiquidIridescence: shader failed to build, showing the still fallback\n',
+        gl.getProgramInfoLog(program),
+      )
+      return
+    }
     gl.useProgram(program)
 
     const buffer = gl.createBuffer()
@@ -401,13 +436,23 @@ export function LiquidIridescence({
       const values: number[] = []
       for (let i = 0; i < pixels.length; i += 4) values.push(pixels[i])
       values.sort((a, b) => a - b)
-      range.toLo = values[Math.floor(values.length * 0.04)] / 255
-      range.toHi = values[Math.floor(values.length * 0.96)] / 255
-      if (!range.measured) {
+      const lo = values[Math.floor(values.length * 0.04)] / 255
+      const hi = values[Math.floor(values.length * 0.96)] / 255
+      range.measured = now
+      // Trust only a plausible reading. Firefox's anti-fingerprinting can
+      // hand back blank pixels (all white or all black) or pure noise from
+      // a readback; taken at face value, a blank white reading stretched
+      // every pixel down to ink and the water vanished. A flat or
+      // wall-to-wall reading is ignored, and the last good range (at first,
+      // the defaults) stands.
+      if (hi - lo < 0.05 || hi - lo > 0.9) return
+      range.toLo = lo
+      range.toHi = hi
+      // the first good reading is taken as is; later ones are eased to
+      if (!range.eased) {
         range.lo = range.toLo
         range.hi = range.toHi
       }
-      range.measured = now
     }
 
     let raf = 0
@@ -618,7 +663,8 @@ export function LiquidIridescence({
           : undefined
       }
     >
-      <canvas ref={canvasRef} className="size-full" />
+      <div className="absolute inset-0" style={{ background: fallbackFor(palette, dim) }} />
+      <canvas ref={canvasRef} className="relative size-full" />
       {scrim && <div className="absolute inset-0 bg-ink/55" />}
     </div>
   )

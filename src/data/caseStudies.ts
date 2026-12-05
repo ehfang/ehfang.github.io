@@ -52,9 +52,9 @@ export const caseStudies: CaseStudy[] = [
     kind: 'UX research · Usability evaluation',
     role: 'Qualitative researcher',
     dates: 'Aug 2023 – Jul 2025',
-    cover: 'SW-FE_fig_task-difficulty_B.png',
-    coverAlt: 'Heatmap of task difficulty by feature on the headset and in the CAVE',
-    coverFit: 'contain',
+    cover: 'scale-worlds-cave.webp',
+    coverAlt:
+      'Three people in silhouette inside the CAVE, a projected grid world with blue columns, a giant insect at their feet and a huge animal towering over them',
   },
   {
     slug: 'video-game-study',
