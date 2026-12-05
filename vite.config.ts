@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { copyFileSync, readFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -186,14 +186,29 @@ export default defineConfig({
     },
     {
       // GitHub Pages serves 404.html for unknown paths; shipping the SPA
-      // shell there keeps deep links like /photography working.
+      // shell there keeps any other deep link working. The known routes also
+      // get their own copy of the shell, so they are served with a 200 status
+      // instead of a 404 (link previews, link checkers and search engines treat
+      // a 404 as a broken page even though the app renders). Pages are written
+      // as <name>.html, which GitHub Pages serves without a trailing-slash
+      // redirect (Nav compares the pathname to '/photography' exactly). /work
+      // keeps a folder because its case studies live under it; Nav matches it
+      // with startsWith, so the '/work/' redirect is harmless.
       name: 'spa-github-pages-fallback',
       closeBundle() {
+        const dist = (p: string) => resolve(__dirname, 'dist', p)
+        const shell = dist('index.html')
+        const copies = [
+          '404.html',
+          'work/index.html',
+          'photography.html',
+          ...caseStudies.map((c) => `work/${c.slug}.html`),
+        ]
         try {
-          copyFileSync(
-            resolve(__dirname, 'dist/index.html'),
-            resolve(__dirname, 'dist/404.html'),
-          )
+          for (const file of copies) {
+            mkdirSync(resolve(dist(file), '..'), { recursive: true })
+            copyFileSync(shell, dist(file))
+          }
         } catch {
           /* dist not built (e.g. dev server) */
         }

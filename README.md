@@ -90,4 +90,4 @@ src/
   pages/              home, case studies, photography
 ```
 
-Every push to `main` builds the site and deploys it to GitHub Pages through `.github/workflows/deploy.yml`. A generated `404.html` lets client-side routes deep-link on static hosting.
+Every push to `main` builds the site and deploys it to GitHub Pages through `.github/workflows/deploy.yml`. A generated `404.html` lets client-side routes deep-link on static hosting, and the known routes (`/work`, each `/work/<slug>`, `/photography`) also get their own copy of the shell so they return a 200 status instead of a 404.

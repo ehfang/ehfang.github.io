@@ -12,7 +12,7 @@
 
 - **46 adults** played 30 minutes of a story game, a real-time strategy (RTS) game, or a first-person shooter (FPS), with cognitive tests before and after.
 - **The games felt very different.** FPS players rated time pressure 2.4× higher than the story-game group, and their eye movements during play looked different too.
-- **Almost every FPS player believed the game changed how they did on the tests** (17 of 18). The tests showed no difference between games.
+- **Players felt an effect the tests didn't show.** None of the 18 FPS players said the game had no effect on their test performance, yet the tests showed no difference between games.
 - **Lesson for any product team:** people's confident explanations of their own performance can be wrong, so pair what people *say* with what they *do*.
 
 ---

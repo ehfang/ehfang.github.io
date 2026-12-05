@@ -1,6 +1,6 @@
 | | |
 |---|---|
-| **Role** | Designer and developer. I built the app in Unity, designed its interaction and interface, wrote and evaluated the hazard prompt, and ran the live demo. |
+| **Role** | Designer and developer. I built the app in Unity (with some help from Matin Malaek), designed its interaction and interface, and wrote and evaluated the hazard prompt. I co-presented the live demo with Matin Malaek and Madison Roy. |
 | **Timeline** | Aug 2025 – Oct 2026 |
 | **Platform** | Meta Quest 3, mixed reality (passthrough), hand tracking |
 | **Methods** | Interaction design for hands-free use, iterative prompt design, evaluation against expert-annotated images |
@@ -12,8 +12,8 @@
 ## At a glance
 
 - **Look, press, read.** A worker presses a button floating in front of them. The headset sends what it sees to GPT-4o and shows the OSHA Focus Four hazard it found, plus a checklist to fix it, right in their view.
-- **Precision first.** I tested 10 prompt versions on the same 42 images (60 expert-annotated hazards). False alarms dropped from **25 to 5**, and precision rose from **63% to 88%**.
-- **The trade-off was on purpose.** Recall fell from 70% to 62%. A safety tool that cries wolf gets ignored, so I chose fewer, more trustworthy flags.
+- **Fewer false alarms.** I tested 10 prompt versions on the same 42 images (60 expert-annotated hazards). The deployed prompt raised precision from **63% to 75%** and cut false alarms by **44%** (25 to 14).
+- **Without losing recall.** Recall held steady (70% to 72%). A safety tool that cries wolf gets ignored, so I looked for a prompt that flagged fewer false hazards without missing more real ones.
 - **No controllers.** Everything works with hand tracking, so the worker's hands stay free.
 
 ---
@@ -84,11 +84,9 @@ I ran every prompt version on the **same 42 construction images**, drawn from OS
 | v4 | 69% | 67% | 18 | 20 |
 | v5 | 81% | 63% | 9 | 22 |
 | v6 | 76% | 62% | 12 | 23 |
-| v7 | 75% | 72% | 14 | 17 |
+| **v7 (deployed)** | **75%** | **72%** | **14** | **17** |
 | v8 | 67% | 70% | 21 | 18 |
-| **v9** | **88%** | **62%** | **5** | **23** |
-
-The biggest gain was on **falls**, the most common category: false alarms dropped from 11 to 1, and precision went from 54% to 92%.
+| v9 | 88% | 62% | 5 | 23 |
 
 ### What the prompt does
 
@@ -97,13 +95,10 @@ The biggest gain was on **falls**, the most common category: false alarms droppe
 - **Confidence is about what's visible,** not about how dangerous the scene might be.
 - **Strict JSON output,** so the app can turn the answer into a checklist reliably.
 
-The prompt in the demo app is a later revision that keeps the same evidence-gate approach. It wasn't re-scored on this image set.
-
 ---
 
 ## What I'd do differently
 
 - **Check the grader.** A model judged which predictions matched the experts. I'd have a person verify a sample of those matches.
-- **Re-score the shipped prompt** on the same 42 images, so the numbers describe exactly what the demo runs.
 - **Make it model-agnostic.** The app is built directly on GPT-4o, which OpenAI is retiring from its API in January 2027. One input/output contract with swappable models would protect against that.
 - **Keep images on site.** Sending site photos to a cloud API raises privacy questions (workers' faces, client property). A local open-weight model would keep images on the device or the company network.
